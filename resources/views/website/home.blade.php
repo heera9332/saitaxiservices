@@ -130,12 +130,12 @@
                         <form id="booking-form" class="space-y-4" method="post" action="{{ route('api.public.bookings.store') }}">
                             <input type="hidden" id="trip_type" name="trip_type" value="round_trip" />
                             <fieldset id="trip-details" class="min-w-0 space-y-4">
-                                <div class="grid grid-cols-3 rounded-lg border bg-muted p-1 text-xs font-semibold sm:text-sm" role="tablist" aria-label="Trip type">
+                                <div class="flex w-fit max-w-full items-center gap-0.5 rounded-lg border bg-muted p-0.5 text-xs font-medium" role="tablist" aria-label="Trip type">
                                     @foreach (['local' => 'Local', 'one_way' => 'One Way', 'round_trip' => 'Round Trip'] as $type => $label)
                                         <button type="button" role="tab" id="trip-{{ $type }}" data-trip-tab="{{ $type }}"
                                             aria-controls="trip-panel" tabindex="{{ $type === 'round_trip' ? '0' : '-1' }}"
                                             aria-selected="{{ $type === 'round_trip' ? 'true' : 'false' }}"
-                                            class="min-h-11 cursor-pointer rounded-md text-muted-foreground transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-ring aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:shadow-sm aria-selected:hover:bg-primary">
+                                            class="min-h-8 cursor-pointer rounded-md px-2 text-muted-foreground transition-colors hover:bg-background sm:px-3 focus-visible:ring-2 focus-visible:ring-ring aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:shadow-sm aria-selected:hover:bg-primary">
                                             {{ $label }}
                                         </button>
                                     @endforeach
