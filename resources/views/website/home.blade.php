@@ -130,58 +130,62 @@
                         <form id="booking-form" class="space-y-4" method="post" action="{{ route('api.public.bookings.store') }}">
                             <input type="hidden" id="trip_type" name="trip_type" value="round_trip" />
                             <fieldset id="trip-details" class="min-w-0 space-y-4">
-                                <div class="grid grid-cols-3 rounded-lg border bg-muted p-1 text-sm font-medium" role="group" aria-label="Trip type">
+                                <div class="grid grid-cols-3 rounded-lg border bg-muted p-1 text-xs font-semibold sm:text-sm" role="tablist" aria-label="Trip type">
                                     @foreach (['local' => 'Local', 'one_way' => 'One Way', 'round_trip' => 'Round Trip'] as $type => $label)
-                                        <button type="button" data-trip-tab="{{ $type }}" aria-pressed="{{ $type === 'round_trip' ? 'true' : 'false' }}"
-                                            class="rounded-md py-2 text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+                                        <button type="button" role="tab" id="trip-{{ $type }}" data-trip-tab="{{ $type }}"
+                                            aria-controls="trip-panel" tabindex="{{ $type === 'round_trip' ? '0' : '-1' }}"
+                                            aria-selected="{{ $type === 'round_trip' ? 'true' : 'false' }}"
+                                            class="min-h-11 cursor-pointer rounded-md text-muted-foreground transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-ring aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:shadow-sm aria-selected:hover:bg-primary">
                                             {{ $label }}
                                         </button>
                                     @endforeach
                                 </div>
 
-                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                                    <div>
-                                        <label for="name" class="mb-1.5 block text-xs font-medium text-foreground">Full Name *</label>
-                                        <input id="name" name="name" autocomplete="name" type="text" required placeholder="Rahul Sharma" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                <div id="trip-panel" role="tabpanel" aria-labelledby="trip-round_trip" class="space-y-4">
+                                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                                        <div>
+                                            <label for="name" class="mb-1.5 block text-xs font-medium text-foreground">Full Name *</label>
+                                            <input id="name" name="name" autocomplete="name" type="text" required placeholder="Rahul Sharma" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                        </div>
+                                        <div>
+                                            <label for="phone" class="mb-1.5 block text-xs font-medium text-foreground">Phone Number *</label>
+                                            <input id="phone" name="phone" type="tel" autocomplete="tel" required placeholder="+91 98765 43210" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                        </div>
+                                        <div>
+                                            <label for="email" class="mb-1.5 block text-xs font-medium text-foreground">Email *</label>
+                                            <input id="email" name="email" type="email" required autocomplete="email" placeholder="rahul@example.com" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                        </div>
                                     </div>
-                                    <div>
-                                        <label for="phone" class="mb-1.5 block text-xs font-medium text-foreground">Phone Number *</label>
-                                        <input id="phone" name="phone" type="tel" autocomplete="tel" required placeholder="+91 98765 43210" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                                    </div>
-                                    <div>
-                                        <label for="email" class="mb-1.5 block text-xs font-medium text-foreground">Email *</label>
-                                        <input id="email" name="email" type="email" required autocomplete="email" placeholder="rahul@example.com" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                                    </div>
-                                </div>
 
-                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <label for="pickup_location" class="mb-1.5 block text-xs font-medium text-foreground">Pickup Location *</label>
-                                        <input id="pickup_location" name="pickup_location" type="text" required placeholder="Delhi Airport T3" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                        <div>
+                                            <label for="pickup_location" class="mb-1.5 block text-xs font-medium text-foreground">Pickup Location *</label>
+                                            <input id="pickup_location" name="pickup_location" type="text" required placeholder="Delhi Airport T3" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                        </div>
+                                        <div>
+                                            <label for="drop_location" class="mb-1.5 block text-xs font-medium text-foreground">Drop Location *</label>
+                                            <input id="drop_location" name="drop_location" type="text" required placeholder="Vrindavan Prem Mandir" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                        </div>
                                     </div>
-                                    <div>
-                                        <label for="drop_location" class="mb-1.5 block text-xs font-medium text-foreground">Drop Location *</label>
-                                        <input id="drop_location" name="drop_location" type="text" required placeholder="Vrindavan Prem Mandir" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                                    </div>
-                                </div>
 
-                                <div class="grid gap-4 sm:grid-cols-2">
-                                    <label class="grid min-w-0 gap-1.5 text-xs font-medium">
-                                        Pickup date &amp; time (IST) *
-                                        <input id="pickup_at" name="pickup_at" required type="datetime-local" class="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring" />
-                                    </label>
-                                    <label id="return-wrap" class="grid min-w-0 gap-1.5 text-xs font-medium">
-                                        Return date &amp; time (IST) *
-                                        <input id="return_at" name="return_at" required type="datetime-local" class="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring" />
-                                    </label>
-                                    <div id="duration-wrap" class="hidden">
-                                        <label for="duration_hours" class="mb-1.5 block text-xs font-medium text-foreground">Hours (Local)</label>
-                                        <input id="duration_hours" name="duration_hours" type="number" min="1" max="72" step="0.5" value="4" list="suggested-hours" disabled required class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                                        <datalist id="suggested-hours">
-                                            @foreach ([2, 4, 6, 8, 10, 12] as $hours)
-                                                <option value="{{ $hours }}">{{ $hours }} hours</option>
-                                            @endforeach
-                                        </datalist>
+                                    <div class="grid gap-4 sm:grid-cols-2">
+                                        <label class="grid min-w-0 gap-1.5 text-xs font-medium">
+                                            Pickup date &amp; time (IST) *
+                                            <input id="pickup_at" name="pickup_at" required type="datetime-local" class="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring" />
+                                        </label>
+                                        <label id="return-wrap" class="grid min-w-0 gap-1.5 text-xs font-medium">
+                                            Return date &amp; time (IST) *
+                                            <input id="return_at" name="return_at" required type="datetime-local" class="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring" />
+                                        </label>
+                                        <div id="duration-wrap" class="hidden">
+                                            <label for="duration_hours" class="mb-1.5 block text-xs font-medium text-foreground">Hours (Local)</label>
+                                            <input id="duration_hours" name="duration_hours" type="number" min="1" max="72" step="0.5" value="4" list="suggested-hours" disabled required class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                            <datalist id="suggested-hours">
+                                                @foreach ([2, 4, 6, 8, 10, 12] as $hours)
+                                                    <option value="{{ $hours }}">{{ $hours }} hours</option>
+                                                @endforeach
+                                            </datalist>
+                                        </div>
                                     </div>
                                 </div>
                             </fieldset>

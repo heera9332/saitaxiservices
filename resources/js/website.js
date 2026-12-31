@@ -114,7 +114,11 @@ function setTripType(tripType) {
 
     document.querySelectorAll('[data-trip-tab]').forEach((tab) => {
         const active = tab.getAttribute('data-trip-tab') === tripType;
-        tab.setAttribute('aria-pressed', String(active));
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        if (active) {
+            document.getElementById('trip-panel').setAttribute('aria-labelledby', tab.id);
+        }
     });
 
     for (const [wrapper, input, visible] of [
@@ -130,9 +134,20 @@ function setTripType(tripType) {
 }
 
 function setupFormControls() {
-    document.querySelectorAll('[data-trip-tab]').forEach((tab) => {
-        tab.addEventListener('click', () => {
-            setTripType(tab.getAttribute('data-trip-tab') || 'one_way');
+    const tabs = document.querySelectorAll('[data-trip-tab]');
+    tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => setTripType(tab.dataset.tripTab));
+        tab.addEventListener('keydown', (event) => {
+            const target = {
+                ArrowLeft: (index + tabs.length - 1) % tabs.length,
+                ArrowRight: (index + 1) % tabs.length,
+                Home: 0,
+                End: tabs.length - 1,
+            }[event.key];
+            if (target === undefined) return;
+            event.preventDefault();
+            tabs[target].focus();
+            setTripType(tabs[target].dataset.tripTab);
         });
     });
 
@@ -231,7 +246,7 @@ function setupBookingForm() {
                     dateStyle: 'medium',
                     timeStyle: 'short',
                 }) + ' IST';
-            const trip = form.querySelector('[aria-pressed="true"]').textContent.trim();
+            const trip = form.querySelector('[aria-selected="true"]').textContent.trim();
             const extra = returnAt
                 ? ' · Return ' + format(returnAt)
                 : tripType === 'local'

@@ -12,6 +12,21 @@ class TaxiWorkflowTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
+    public function test_booking_form_lists_three_trip_tabs_with_round_trip_selected(): void
+    {
+        $html = $this->withoutVite()->get(route('home'))->assertOk()->getContent();
+        $document = new \DOMDocument;
+        $document->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $tabs = $xpath->query('//form[@id="booking-form"]//*[@role="tablist"]/*[@role="tab"]');
+
+        $this->assertSame(['Local', 'One Way', 'Round Trip'], array_map(
+            static fn (\DOMElement $tab): string => trim($tab->textContent),
+            iterator_to_array($tabs),
+        ));
+        $this->assertSame('true', $tabs->item(2)->getAttribute('aria-selected'));
+    }
+
     public function test_guest_dashboard_returns_401(): void
     {
         $this->getJson(route('api.admin.dashboard'))->assertUnauthorized();
