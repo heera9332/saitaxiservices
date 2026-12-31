@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -7,36 +8,32 @@ import type { ThemeConfig, ThemeScope, ThemePreset, ThemeMode } from '@/types';
 
 export type Themes = Record<ThemeScope, ThemeConfig> & { presets: Record<string, ThemePreset> };
 
-export function Appearance({ initial, onSaved }: { initial: Themes; onSaved: (themes: Themes) => void }) {
-    const [themes, setThemes] = useState(initial);
+export function Appearance({ themes }: { themes: Themes }) {
+    const client = useQueryClient();
+    const [drafts, setDrafts] = useState<Partial<Record<ThemeScope, ThemeConfig>>>({});
     const [scope, setScope] = useState<ThemeScope>('admin');
     const [palette, setPalette] = useState<'light' | 'dark'>('light');
-    const [message, setMessage] = useState('');
-    const [busy, setBusy] = useState(false);
-    const theme = themes[scope];
-    function edit(changes: Partial<ThemeConfig>) {
-        setMessage('');
-        setThemes({ ...themes, [scope]: { ...theme, ...changes } });
-    }
-    async function save(reset: boolean) {
-        setBusy(true);
-        try {
-            const result = await apiRequest<{ theme: ThemeConfig; message: string }>(
+    const theme = drafts[scope] ?? themes[scope];
+    const mutation = useMutation({
+        mutationFn: (reset: boolean) =>
+            apiRequest<{ theme: ThemeConfig; message: string }>(
                 '/admin/settings/theme/' + scope + (reset ? '/reset' : ''),
                 reset ? { method: 'POST' } : { method: 'PUT', body: JSON.stringify(theme) },
-            );
-            edit(result.theme);
-            onSaved({ ...initial, [scope]: result.theme });
+            ),
+        onSuccess: async (result) => {
+            const key = ['admin', 'settings/theme', ''];
+            await client.cancelQueries({ queryKey: key });
+            client.setQueryData<Themes>(key, (current) => current && { ...current, [scope]: result.theme });
+            setDrafts((current) => ({ ...current, [scope]: undefined }));
             if (scope === 'admin') applyThemeToDocument(result.theme);
-            setMessage(result.message);
-        } catch (error) {
-            setMessage(String(error));
-        } finally {
-            setBusy(false);
-        }
+        },
+    });
+    function edit(changes: Partial<ThemeConfig>) {
+        mutation.reset();
+        setDrafts({ ...drafts, [scope]: { ...theme, ...changes } });
     }
     return (
-        <fieldset disabled={busy} className="grid min-w-0 gap-5">
+        <fieldset disabled={mutation.isPending} className="grid min-w-0 gap-5">
             <div className="flex flex-wrap items-center gap-2">
                 {(['admin', 'website'] as const).map((key) => (
                     <Button
@@ -44,7 +41,7 @@ export function Appearance({ initial, onSaved }: { initial: Themes; onSaved: (th
                         variant={scope === key ? 'default' : 'outline'}
                         onClick={() => {
                             setScope(key);
-                            setMessage('');
+                            mutation.reset();
                         }}
                     >
                         {key === 'admin' ? 'Admin panel' : 'Public website'}
@@ -140,11 +137,11 @@ export function Appearance({ initial, onSaved }: { initial: Themes; onSaved: (th
                     </details>
                 ))}
                 <div className="flex flex-wrap items-center gap-3">
-                    <Button onClick={() => save(false)}>Save {scope} theme</Button>
-                    <Button variant="outline" onClick={() => save(true)}>
+                    <Button onClick={() => mutation.mutate(false)}>Save {scope} theme</Button>
+                    <Button variant="outline" onClick={() => mutation.mutate(true)}>
                         Restore defaults
                     </Button>
-                    <span role="status">{message}</span>
+                    <span role="status">{mutation.error?.message ?? mutation.data?.message}</span>
                 </div>
             </Card>
         </fieldset>

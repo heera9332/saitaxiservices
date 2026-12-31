@@ -1,24 +1,4 @@
-const TOKEN_KEY = 'sai-taxi-admin-token';
-
-export function getToken(): string | null {
-    try {
-        return localStorage.getItem(TOKEN_KEY);
-    } catch {
-        return null;
-    }
-}
-
-export function setToken(token: string | null): void {
-    try {
-        if (token) {
-            localStorage.setItem(TOKEN_KEY, token);
-        } else {
-            localStorage.removeItem(TOKEN_KEY);
-        }
-    } catch {
-        // Ignore storage errors
-    }
-}
+import { useAdminStore } from '@/lib/store';
 
 export class ApiError extends Error {
     status: number;
@@ -32,14 +12,14 @@ export class ApiError extends Error {
 }
 
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-    const token = getToken();
+    const token = useAdminStore.getState().token;
     const headers: Record<string, string> = {
         Accept: 'application/json',
         'Content-Type': 'application/json',
         ...(options.headers as Record<string, string> | undefined),
     };
 
-    if (token) {
+    if (token && path !== '/admin/login') {
         headers.Authorization = `Bearer ${token}`;
     }
 
@@ -56,9 +36,13 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     const data = text ? JSON.parse(text) : null;
 
     if (!response.ok) {
-        if (response.status === 401 && !path.includes('/admin/login')) {
-            setToken(null);
-            window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+        if (
+            response.status === 401 &&
+            token &&
+            token === useAdminStore.getState().token &&
+            path !== '/admin/login'
+        ) {
+            useAdminStore.getState().setSession(null);
         }
         throw new ApiError(
             data?.message ?? `Request failed with status ${response.status}`,
