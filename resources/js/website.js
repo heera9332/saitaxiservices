@@ -1,3 +1,5 @@
+import { setupBookingMaps } from './booking-maps.js';
+
 const MODE_KEY = 'sai-taxi-website-mode';
 
 function formatCurrency(value) {
@@ -200,6 +202,7 @@ function setupBookingForm() {
         return;
     }
 
+    const calculateDistance = setupBookingMaps(form);
     const review = document.getElementById('trip-review');
     const details = document.getElementById('trip-details');
     const title = document.getElementById('booking-title');
@@ -239,6 +242,18 @@ function setupBookingForm() {
             if (!document.getElementById('car_id').value) {
                 showFeedback(feedback, 'error', 'No cars are currently available online. Please call to book.');
                 return;
+            }
+            if (tripType !== 'local') {
+                submitBtn.disabled = true;
+                details.disabled = true;
+                submitBtn.textContent = 'Calculating distance…';
+                try {
+                    await calculateDistance();
+                } finally {
+                    details.disabled = false;
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Review Booking →';
+                }
             }
             const format = (value) =>
                 new Date(value + '+05:30').toLocaleString('en-IN', {

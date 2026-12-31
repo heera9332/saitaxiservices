@@ -127,7 +127,7 @@
                             <h2 id="booking-title" tabindex="-1" class="text-xl font-bold tracking-tight">Book Your Ride</h2>
                             <span id="booking-step" class="shrink-0 text-xs font-medium text-muted-foreground">Step 1 of 2</span>
                         </div>
-                        <form id="booking-form" class="space-y-4" method="post" action="{{ route('api.public.bookings.store') }}">
+                        <form id="booking-form" data-maps-key="{{ config('services.google_maps.browser_key') }}" class="space-y-4" method="post" action="{{ route('api.public.bookings.store') }}">
                             <input type="hidden" id="trip_type" name="trip_type" value="round_trip" />
                             <fieldset id="trip-details" class="min-w-0 space-y-4">
                                 <div class="flex w-fit max-w-full items-center gap-0.5 rounded-lg border bg-muted p-0.5 text-xs font-medium" role="tablist" aria-label="Trip type">
@@ -199,7 +199,8 @@
                                 <div class="grid gap-4 sm:grid-cols-2">
                                     <div id="distance-wrap">
                                         <label for="distance_km" class="mb-1.5 block text-xs font-medium text-foreground">Estimated one-way distance (km) *</label>
-                                        <input id="distance_km" name="distance_km" type="number" min="1" max="5000" step="0.1" required placeholder="Enter distance in km" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                        <input id="distance_km" name="distance_km" type="number" min="1" max="5000" step="0.01" required aria-describedby="distance-status" placeholder="Enter distance in km" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                        <p id="distance-status" role="status" class="mt-1 text-xs text-muted-foreground"></p>
                                     </div>
                                     <div>
                                         <label for="payment_method" class="mb-1.5 block text-xs font-medium text-foreground">Payment</label>

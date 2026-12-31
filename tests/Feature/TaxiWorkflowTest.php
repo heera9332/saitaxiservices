@@ -27,6 +27,14 @@ class TaxiWorkflowTest extends TestCase
         $this->assertSame('true', $tabs->item(2)->getAttribute('aria-selected'));
     }
 
+    public function test_booking_form_uses_the_configured_maps_browser_key(): void
+    {
+        config(['services.google_maps.browser_key' => 'test-maps-key']);
+
+        $this->withoutVite()->get(route('home'))->assertOk()
+            ->assertSee('data-maps-key="test-maps-key"', false);
+    }
+
     public function test_guest_dashboard_returns_401(): void
     {
         $this->getJson(route('api.admin.dashboard'))->assertUnauthorized();
