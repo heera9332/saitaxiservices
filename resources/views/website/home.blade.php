@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Sai Taxi Services — Reliable 24/7 city rides, airport transfers, outstation cabs, and corporate chauffeur services with transparent fares.">
-    <title>{{ config('app.name', 'Sai Taxi Services') }} — Reliable 24/7 Taxi &amp; Cab Booking</title>
+    <meta name="description" content="Sai Taxi Services — Reliable 24/7 one-way, round-trip, local hourly cabs and curated tour packages with transparent fares.">
+    <title>{{ config('app.name', 'Sai Taxi Services') }} — Reliable 24/7 Taxi &amp; Tour Booking</title>
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet" />
@@ -43,10 +43,10 @@
             </a>
 
             <nav class="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex">
-                <a href="#services" class="transition-colors hover:text-foreground">Services</a>
-                <a href="#fleet" class="transition-colors hover:text-foreground">Fleet &amp; Fares</a>
+                <a href="#fleet" class="transition-colors hover:text-foreground">Fleet &amp; Rates</a>
+                <a href="#tours" class="transition-colors hover:text-foreground">Tour Packages</a>
                 <a href="#track" class="transition-colors hover:text-foreground">Track Ride</a>
-                <a href="#how-it-works" class="transition-colors hover:text-foreground">How It Works</a>
+                <a href="#guides" class="transition-colors hover:text-foreground">Routes &amp; Blog</a>
             </nav>
 
             <div class="flex items-center gap-2">
@@ -74,7 +74,7 @@
                     href="#book"
                     class="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
                 >
-                    Book a Ride
+                    Book a Cab
                 </a>
             </div>
         </div>
@@ -84,32 +84,28 @@
         {{-- Hero & Quick Booking --}}
         <section id="book" class="relative overflow-hidden border-b border-border bg-secondary/50 py-14 sm:py-20">
             <div class="mx-auto grid max-w-7xl grid-cols-1 items-start gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-                <div class="lg:col-span-6 lg:pt-6">
+                <div class="lg:col-span-5 lg:pt-6">
                     <span class="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm">
                         <span class="h-2 w-2 rounded-full bg-primary"></span>
-                        24/7 Dispatch &bull; City, Airport &amp; Outstation
+                        One-Way &bull; Round Trip &bull; Local Hourly
                     </span>
 
-                    <h1 class="mt-6 text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                        Safe, On-Time Cabs Whenever You Need to Go.
+                    <h1 class="mt-6 text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
+                        Trusted Cabs &amp; Tour Packages, Ready 24/7.
                     </h1>
 
-                    <p class="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                        Book clean, air-conditioned hatchbacks, sedans, SUVs, and executive luxury cars in seconds. Transparent upfront pricing, verified chauffeurs, and live ride tracking.
+                    <p class="mt-5 text-base leading-relaxed text-muted-foreground">
+                        Instant fare estimates for hatchbacks, sedans, Ertiga SUVs, and Innova Crystas. Pay on arrival or online with verified chauffeurs and live booking tracking.
                     </p>
 
-                    <div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                    <div class="mt-8 grid grid-cols-2 gap-4">
                         <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
                             <p class="text-2xl font-bold text-foreground">24/7</p>
-                            <p class="mt-1 text-xs text-muted-foreground">Instant Support</p>
+                            <p class="mt-1 text-xs text-muted-foreground">Dispatch &amp; Support</p>
                         </div>
                         <div class="rounded-xl border border-border bg-card p-4 shadow-sm">
-                            <p class="text-2xl font-bold text-foreground">100%</p>
-                            <p class="mt-1 text-xs text-muted-foreground">Verified Drivers</p>
-                        </div>
-                        <div class="col-span-2 rounded-xl border border-border bg-card p-4 shadow-sm sm:col-span-1">
                             <p class="text-2xl font-bold text-foreground">4.9/5</p>
-                            <p class="mt-1 text-xs text-muted-foreground">Rider Rating</p>
+                            <p class="mt-1 text-xs text-muted-foreground">Customer Rating</p>
                         </div>
                     </div>
 
@@ -120,166 +116,132 @@
                             </svg>
                             +91 98000 00000
                         </a>
-                        <span class="hidden sm:inline">&bull;</span>
-                        <span>No hidden surge charges</span>
+                        <span>&bull;</span>
+                        <span>Zero hidden charges</span>
                     </div>
                 </div>
 
-                <div class="lg:col-span-6">
+                <div class="lg:col-span-7">
                     <div class="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-lg sm:p-7">
-                        <div class="mb-5 flex items-center justify-between gap-4">
+                        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <h2 class="text-xl font-bold tracking-tight">Reserve Your Taxi</h2>
-                                <p class="mt-0.5 text-sm text-muted-foreground">Get an instant fare estimate &amp; booking code.</p>
+                                <h2 class="text-xl font-bold tracking-tight">Book Your Taxi</h2>
+                                <p class="mt-0.5 text-sm text-muted-foreground">Instant fare calculation based on your trip type.</p>
                             </div>
-                            <span class="rounded-md bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">Instant Quote</span>
+                            <div class="inline-flex rounded-lg border border-border bg-muted p-1 text-xs font-medium" role="group" aria-label="Trip type">
+                                <button type="button" data-trip-tab="one_way" class="rounded-md bg-primary px-3 py-1.5 text-primary-foreground transition-colors">One Way</button>
+                                <button type="button" data-trip-tab="round_trip" class="rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground">Round Trip</button>
+                                <button type="button" data-trip-tab="local" class="rounded-md px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground">Local</button>
+                            </div>
                         </div>
 
                         <form id="booking-form" class="space-y-4">
-                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <input type="hidden" id="trip_type" name="trip_type" value="one_way" />
+
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                 <div>
-                                    <label for="customer_name" class="mb-1.5 block text-xs font-medium text-foreground">Full Name *</label>
-                                    <input
-                                        id="customer_name"
-                                        name="customer_name"
-                                        type="text"
-                                        required
-                                        placeholder="Rahul Sharma"
-                                        class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    />
+                                    <label for="name" class="mb-1.5 block text-xs font-medium text-foreground">Full Name *</label>
+                                    <input id="name" name="name" type="text" required placeholder="Rahul Sharma" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                                 </div>
                                 <div>
-                                    <label for="customer_phone" class="mb-1.5 block text-xs font-medium text-foreground">Phone Number *</label>
-                                    <input
-                                        id="customer_phone"
-                                        name="customer_phone"
-                                        type="tel"
-                                        required
-                                        placeholder="+91 98765 43210"
-                                        class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    />
+                                    <label for="phone" class="mb-1.5 block text-xs font-medium text-foreground">Phone Number *</label>
+                                    <input id="phone" name="phone" type="tel" required placeholder="+91 98765 43210" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                </div>
+                                <div>
+                                    <label for="email" class="mb-1.5 block text-xs font-medium text-foreground">Email (optional)</label>
+                                    <input id="email" name="email" type="email" placeholder="rahul@example.com" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
                                     <label for="pickup_location" class="mb-1.5 block text-xs font-medium text-foreground">Pickup Location *</label>
-                                    <input
-                                        id="pickup_location"
-                                        name="pickup_location"
-                                        type="text"
-                                        required
-                                        placeholder="Railway Station, Gate 2"
-                                        class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    />
+                                    <input id="pickup_location" name="pickup_location" type="text" required placeholder="Delhi Airport T3" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                                 </div>
                                 <div>
-                                    <label for="dropoff_location" class="mb-1.5 block text-xs font-medium text-foreground">Drop-off Location *</label>
-                                    <input
-                                        id="dropoff_location"
-                                        name="dropoff_location"
-                                        type="text"
-                                        required
-                                        placeholder="International Airport, T3"
-                                        class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    />
+                                    <label for="drop_location" class="mb-1.5 block text-xs font-medium text-foreground">Drop Location *</label>
+                                    <input id="drop_location" name="drop_location" type="text" required placeholder="Vrindavan Prem Mandir" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                                <div>
+                                    <label for="ride_date" class="mb-1.5 block text-xs font-medium text-foreground">Ride Date *</label>
+                                    <input id="ride_date" name="ride_date" type="date" required class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                </div>
+                                <div>
+                                    <label for="ride_time" class="mb-1.5 block text-xs font-medium text-foreground">Ride Time</label>
+                                    <input id="ride_time" name="ride_time" type="time" value="09:00" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                </div>
+                                <div id="return-date-wrap" class="hidden">
+                                    <label for="return_date" class="mb-1.5 block text-xs font-medium text-foreground">Return Date</label>
+                                    <input id="return_date" name="return_date" type="date" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                </div>
+                                <div id="return-time-wrap" class="hidden">
+                                    <label for="return_time" class="mb-1.5 block text-xs font-medium text-foreground">Return Time</label>
+                                    <input id="return_time" name="return_time" type="time" value="18:00" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                </div>
+                                <div id="distance-wrap">
+                                    <label for="distance_km" class="mb-1.5 block text-xs font-medium text-foreground">Distance (km)</label>
+                                    <input id="distance_km" name="distance_km" type="number" min="1" max="5000" step="1" value="60" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                </div>
+                                <div id="duration-wrap" class="hidden">
+                                    <label for="duration_hours" class="mb-1.5 block text-xs font-medium text-foreground">Hours (Local)</label>
+                                    <input id="duration_hours" name="duration_hours" type="number" min="1" max="72" step="0.5" value="4" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                                </div>
+                                <div>
+                                    <label for="payment_method" class="mb-1.5 block text-xs font-medium text-foreground">Payment</label>
+                                    <select id="payment_method" name="payment_method" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                        <option value="cod">Pay to Driver (COD)</option>
+                                        <option value="pay_now">Pay Now</option>
+                                    </select>
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
-                                    <label for="pickup_at" class="mb-1.5 block text-xs font-medium text-foreground">Pickup Date &amp; Time *</label>
-                                    <input
-                                        id="pickup_at"
-                                        name="pickup_at"
-                                        type="datetime-local"
-                                        required
-                                        class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    />
-                                </div>
-                                <div>
-                                    <label for="trip_type" class="mb-1.5 block text-xs font-medium text-foreground">Trip Type *</label>
-                                    <select
-                                        id="trip_type"
-                                        name="trip_type"
-                                        required
-                                        class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    >
-                                        <option value="one_way">One Way</option>
-                                        <option value="round_trip">Round Trip</option>
-                                        <option value="airport">Airport Transfer</option>
-                                        <option value="hourly">Hourly Rental</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                                <div class="sm:col-span-1">
-                                    <label for="vehicle_type_id" class="mb-1.5 block text-xs font-medium text-foreground">Vehicle *</label>
-                                    <select
-                                        id="vehicle_type_id"
-                                        name="vehicle_type_id"
-                                        required
-                                        class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    >
-                                        @forelse ($vehicleTypes as $vehicle)
+                                    <label for="car_id" class="mb-1.5 block text-xs font-medium text-foreground">Select Car *</label>
+                                    <select id="car_id" name="car_id" required class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                        @forelse ($cars as $car)
                                             <option
-                                                value="{{ $vehicle->id }}"
-                                                data-base-fare="{{ $vehicle->base_fare }}"
-                                                data-per-km="{{ $vehicle->per_km_rate }}"
+                                                value="{{ $car->id }}"
+                                                data-one-way="{{ $car->oneWayRate() }}"
+                                                data-round-trip="{{ $car->roundTripRate() }}"
+                                                data-hourly="{{ $car->hourlyRate() }}"
+                                                data-base-fare="{{ $car->base_fare ?? 300 }}"
                                             >
-                                                {{ $vehicle->name }} ({{ $vehicle->capacity }} seats)
+                                                {{ $car->car_name }} ({{ $car->passengers }} seats)
                                             </option>
                                         @empty
-                                            <option value="">No vehicles available</option>
+                                            <option value="">No cars configured yet</option>
                                         @endforelse
                                     </select>
                                 </div>
                                 <div>
-                                    <label for="passengers" class="mb-1.5 block text-xs font-medium text-foreground">Passengers *</label>
-                                    <input
-                                        id="passengers"
-                                        name="passengers"
-                                        type="number"
-                                        min="1"
-                                        max="16"
-                                        value="2"
-                                        required
-                                        class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    />
-                                </div>
-                                <div>
-                                    <label for="distance_km" class="mb-1.5 block text-xs font-medium text-foreground">Est. Distance (km)</label>
-                                    <input
-                                        id="distance_km"
-                                        name="distance_km"
-                                        type="number"
-                                        min="1"
-                                        max="5000"
-                                        step="0.5"
-                                        value="15"
-                                        class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    />
+                                    <label for="disability_status" class="mb-1.5 block text-xs font-medium text-foreground">Special Mobility Assistance?</label>
+                                    <select id="disability_status" name="disability_status" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                        <option value="No">No</option>
+                                        <option value="Yes">Yes (wheelchair / assistance needed)</option>
+                                    </select>
                                 </div>
                             </div>
 
+                            <div id="disability-note-wrap" class="hidden">
+                                <label for="disability_note" class="mb-1.5 block text-xs font-medium text-foreground">Assistance Details</label>
+                                <input id="disability_note" name="disability_note" type="text" placeholder="Folding wheelchair, senior citizen boarding help..." class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                            </div>
+
                             <div>
-                                <label for="notes" class="mb-1.5 block text-xs font-medium text-foreground">Special Instructions (optional)</label>
-                                <input
-                                    id="notes"
-                                    name="notes"
-                                    type="text"
-                                    placeholder="Flight number, extra luggage, child seat..."
-                                    class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                />
+                                <label for="note" class="mb-1.5 block text-xs font-medium text-foreground">Notes (optional)</label>
+                                <input id="note" name="note" type="text" placeholder="Flight number, extra luggage, landmark..." class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                             </div>
 
                             <div class="flex items-center justify-between rounded-lg border border-border bg-muted/60 px-4 py-3">
                                 <div>
-                                    <p class="text-xs font-medium text-muted-foreground">Estimated Fare</p>
-                                    <p id="fare-breakdown" class="text-[11px] text-muted-foreground">Select vehicle &amp; distance</p>
+                                    <p class="text-xs font-medium text-muted-foreground">Estimated Total Fare</p>
+                                    <p id="fare-breakdown" class="text-[11px] text-muted-foreground">Choose car &amp; trip details</p>
                                 </div>
-                                <p id="estimated-fare" class="text-2xl font-bold tracking-tight text-foreground">&#8377;0.00</p>
+                                <p id="estimated-fare" class="text-2xl font-bold tracking-tight text-foreground">&#8377;0</p>
                             </div>
 
                             <div id="booking-feedback" class="hidden rounded-lg border p-3 text-sm" role="status"></div>
@@ -289,7 +251,7 @@
                                 type="submit"
                                 class="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50"
                             >
-                                Confirm Booking Request
+                                Confirm Booking
                             </button>
                         </form>
                     </div>
@@ -297,99 +259,91 @@
             </div>
         </section>
 
-        {{-- Services --}}
-        <section id="services" class="py-16 sm:py-20">
-            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="max-w-2xl">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-primary">Our Services</p>
-                    <h2 class="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Every journey, handled with care</h2>
-                    <p class="mt-3 text-muted-foreground">From quick downtown hops to multi-day highway trips, our fleet is ready around the clock.</p>
-                </div>
-
-                <div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                    <article class="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-shadow hover:shadow-md">
-                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
-                        </div>
-                        <h3 class="mt-4 font-semibold">Airport Transfers</h3>
-                        <p class="mt-2 text-sm text-muted-foreground">Punctual pickups and drop-offs with flight delay tracking and meet-and-greet service.</p>
-                    </article>
-
-                    <article class="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-shadow hover:shadow-md">
-                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                        </div>
-                        <h3 class="mt-4 font-semibold">City &amp; Local Rides</h3>
-                        <p class="mt-2 text-sm text-muted-foreground">Fast point-to-point rides across the city for meetings, shopping, or daily commutes.</p>
-                    </article>
-
-                    <article class="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-shadow hover:shadow-md">
-                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
-                        </div>
-                        <h3 class="mt-4 font-semibold">Outstation Trips</h3>
-                        <p class="mt-2 text-sm text-muted-foreground">Comfortable one-way and round-trip intercity cabs with experienced highway drivers.</p>
-                    </article>
-
-                    <article class="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-shadow hover:shadow-md">
-                        <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        </div>
-                        <h3 class="mt-4 font-semibold">Hourly Rentals</h3>
-                        <p class="mt-2 text-sm text-muted-foreground">Flexible chauffeur-driven packages for weddings, events, corporate guests, and tours.</p>
-                    </article>
-                </div>
-            </div>
-        </section>
-
         {{-- Fleet & Pricing --}}
-        <section id="fleet" class="border-y border-border bg-muted/40 py-16 sm:py-20">
+        <section id="fleet" class="py-16 sm:py-20">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                     <div class="max-w-2xl">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-primary">Fleet &amp; Transparent Pricing</p>
-                        <h2 class="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Choose the right ride for your trip</h2>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-primary">Our Fleet</p>
+                        <h2 class="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Cars &amp; Transparent Pricing</h2>
                     </div>
-                    <p class="text-sm text-muted-foreground">All fares shown are base + per-km rates.</p>
+                    <p class="text-sm text-muted-foreground">One-way, round-trip, and hourly rates.</p>
                 </div>
 
                 <div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                    @forelse ($vehicleTypes as $vehicle)
+                    @forelse ($cars as $car)
                         <div class="flex flex-col rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm">
                             <div class="flex items-start justify-between gap-2">
                                 <div>
-                                    <h3 class="text-lg font-bold">{{ $vehicle->name }}</h3>
-                                    <p class="mt-1 text-xs text-muted-foreground">{{ $vehicle->capacity }} Passengers &bull; {{ $vehicle->luggage_capacity }} Bags</p>
+                                    <h3 class="text-lg font-bold">{{ $car->car_name }}</h3>
+                                    <p class="mt-1 text-xs text-muted-foreground">{{ $car->passengers }} Seats &bull; {{ $car->bags }} Bags &bull; {{ $car->ac_type ?? 'AC' }}</p>
                                 </div>
-                                <span class="rounded-md bg-secondary px-2 py-1 text-xs font-semibold text-secondary-foreground">AC</span>
+                                <span class="rounded-md bg-secondary px-2 py-1 text-xs font-semibold text-secondary-foreground">{{ $car->transmission_type ?? 'Manual' }}</span>
                             </div>
 
-                            <p class="mt-4 text-sm text-muted-foreground">{{ $vehicle->description }}</p>
+                            <p class="mt-3 text-sm text-muted-foreground">{{ $car->description }}</p>
 
-                            <div class="mt-5 flex items-baseline gap-1.5 border-y border-border py-4">
-                                <span class="text-2xl font-bold text-foreground">&#8377;{{ number_format((float) $vehicle->base_fare, 0) }}</span>
-                                <span class="text-xs text-muted-foreground">base + &#8377;{{ number_format((float) $vehicle->per_km_rate, 0) }}/km</span>
-                            </div>
-
-                            @if (is_array($vehicle->features) && count($vehicle->features) > 0)
-                                <ul class="mt-4 flex flex-wrap gap-1.5">
-                                    @foreach ($vehicle->features as $feature)
-                                        <li class="rounded-md border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground">{{ $feature }}</li>
-                                    @endforeach
-                                </ul>
-                            @endif
+                            <dl class="mt-4 space-y-1.5 border-y border-border py-3 text-xs">
+                                <div class="flex justify-between"><dt class="text-muted-foreground">One-Way</dt><dd class="font-semibold">&#8377;{{ number_format($car->oneWayRate(), 0) }}/km</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-foreground">Round Trip</dt><dd class="font-semibold">&#8377;{{ number_format($car->roundTripRate(), 0) }}/km</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-foreground">Local Hourly</dt><dd class="font-semibold">&#8377;{{ number_format($car->hourlyRate(), 0) }}/hr</dd></div>
+                                <div class="flex justify-between"><dt class="text-muted-foreground">Min Base Fare</dt><dd class="font-semibold">&#8377;{{ number_format((float) ($car->base_fare ?? 300), 0) }}</dd></div>
+                            </dl>
 
                             <button
                                 type="button"
-                                data-select-vehicle="{{ $vehicle->id }}"
-                                class="mt-6 inline-flex h-9 w-full items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                                data-select-car="{{ $car->id }}"
+                                class="mt-5 inline-flex h-9 w-full items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
                             >
-                                Select {{ $vehicle->name }}
+                                Book {{ $car->car_name }}
                             </button>
                         </div>
                     @empty
                         <div class="col-span-full rounded-xl border border-dashed border-border bg-card p-10 text-center text-muted-foreground">
-                            Fleet details will appear here once database migrations and seeders have been run.
+                            Cars will appear here after running migrations and seeders on your MySQL database.
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </section>
+
+        {{-- Tour Packages --}}
+        <section id="tours" class="border-y border-border bg-muted/40 py-16 sm:py-20">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div class="max-w-2xl">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-primary">Tour Packages</p>
+                    <h2 class="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Curated Pilgrimage &amp; Sightseeing Tours</h2>
+                </div>
+
+                <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    @forelse ($tourPackages as $package)
+                        <article class="flex flex-col rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm">
+                            <div class="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                                <span class="rounded-md bg-primary/15 px-2 py-0.5 font-semibold text-primary">{{ $package->duration ?? 'Flexible' }}</span>
+                                <span>{{ $package->location }}</span>
+                            </div>
+                            <h3 class="mt-3 text-lg font-bold">{{ $package->title }}</h3>
+                            @if ($package->itineraries->isNotEmpty())
+                                <ul class="mt-3 space-y-1.5 text-sm text-muted-foreground">
+                                    @foreach ($package->itineraries->take(3) as $day)
+                                        <li><span class="font-medium text-foreground">Day {{ $day->day_number }}:</span> {{ $day->title }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                            @if ($package->inclusions->isNotEmpty())
+                                <div class="mt-4 flex flex-wrap gap-1.5">
+                                    @foreach ($package->inclusions->take(3) as $inc)
+                                        <span class="rounded-md border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground">{{ $inc->item }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
+                            <a href="#book" class="mt-5 inline-flex h-9 items-center justify-center rounded-md bg-secondary px-4 text-sm font-medium text-secondary-foreground transition-colors hover:bg-primary hover:text-primary-foreground">
+                                Enquire Now
+                            </a>
+                        </article>
+                    @empty
+                        <div class="col-span-full rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                            Tour packages added from the Admin Panel will appear here.
                         </div>
                     @endforelse
                 </div>
@@ -403,22 +357,18 @@
                     <div class="text-center">
                         <p class="text-xs font-semibold uppercase tracking-wider text-primary">Live Status</p>
                         <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Track Your Booking</h2>
-                        <p class="mt-2 text-sm text-muted-foreground">Enter your booking code (for example, <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">SAI-XXXXXX</code>) to view driver assignment and trip status.</p>
+                        <p class="mt-2 text-sm text-muted-foreground">Enter your booking number (e.g. <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">SAI-100001</code>).</p>
                     </div>
 
                     <form id="track-form" class="mt-6 flex flex-col gap-3 sm:flex-row">
                         <input
-                            id="booking_code_input"
+                            id="booking_no_input"
                             type="text"
                             required
-                            placeholder="Enter booking code (e.g. SAI-123456)"
-                            class="h-10 flex-1 rounded-md border border-input bg-background px-3 text-sm uppercase text-foreground placeholder:normal-case placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            placeholder="Enter booking number"
+                            class="h-10 flex-1 rounded-md border border-input bg-background px-3 text-sm uppercase placeholder:normal-case placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         />
-                        <button
-                            id="track-submit"
-                            type="submit"
-                            class="inline-flex h-10 items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
-                        >
+                        <button id="track-submit" type="submit" class="inline-flex h-10 items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90">
                             Track Ride
                         </button>
                     </form>
@@ -428,30 +378,29 @@
             </div>
         </section>
 
-        {{-- How It Works --}}
-        <section id="how-it-works" class="border-t border-border bg-muted/40 py-16 sm:py-20">
+        {{-- Blog / Routes --}}
+        <section id="guides" class="border-t border-border bg-muted/40 py-16 sm:py-20">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <div class="mx-auto max-w-2xl text-center">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-primary">How It Works</p>
-                    <h2 class="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Booked in under a minute</h2>
+                <div class="max-w-2xl">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-primary">Popular Routes &amp; Guides</p>
+                    <h2 class="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Explore Our Service Areas</h2>
                 </div>
 
-                <div class="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
-                    <div class="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm">
-                        <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">1</span>
-                        <h3 class="mt-4 text-lg font-semibold">Enter Trip Details</h3>
-                        <p class="mt-2 text-sm text-muted-foreground">Share pickup, drop-off, travel time, and choose the vehicle class that fits your group.</p>
-                    </div>
-                    <div class="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm">
-                        <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">2</span>
-                        <h3 class="mt-4 text-lg font-semibold">Get Instant Code</h3>
-                        <p class="mt-2 text-sm text-muted-foreground">Receive your estimated fare and unique booking reference immediately upon submission.</p>
-                    </div>
-                    <div class="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm">
-                        <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">3</span>
-                        <h3 class="mt-4 text-lg font-semibold">Enjoy the Ride</h3>
-                        <p class="mt-2 text-sm text-muted-foreground">Track driver assignment anytime and travel comfortably with our verified chauffeurs.</p>
-                    </div>
+                <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    @forelse ($posts as $post)
+                        <article class="flex flex-col rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm">
+                            @if ($post->category)
+                                <span class="w-fit rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">{{ $post->category->name }}</span>
+                            @endif
+                            <h3 class="mt-3 text-lg font-bold">{{ $post->title }}</h3>
+                            <p class="mt-2 text-sm text-muted-foreground">{{ $post->excerpt }}</p>
+                            <a href="#book" class="mt-4 text-sm font-semibold text-primary hover:underline">Book this route &rarr;</a>
+                        </article>
+                    @empty
+                        <div class="col-span-full rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                            Published routes and blog posts will appear here.
+                        </div>
+                    @endforelse
                 </div>
             </div>
         </section>
@@ -464,6 +413,7 @@
             <div class="flex items-center gap-5">
                 <a href="#book" class="transition-colors hover:text-foreground">Book</a>
                 <a href="#fleet" class="transition-colors hover:text-foreground">Fleet</a>
+                <a href="#tours" class="transition-colors hover:text-foreground">Tours</a>
                 <a href="#track" class="transition-colors hover:text-foreground">Track</a>
                 <a href="{{ route('admin') }}" class="font-medium text-foreground transition-colors hover:text-primary">Admin Login</a>
             </div>

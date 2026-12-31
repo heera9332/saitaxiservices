@@ -2,12 +2,12 @@ import type { ReactNode } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminStore } from '@/lib/store';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
-import { ChevronRight, RefreshCw, CalendarDays, Users, IndianRupee, ArrowUpRight } from 'lucide-react';
+import { ChevronRight, RefreshCw, CalendarDays, CarFront, IndianRupee, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { apiRequest } from '@/lib/api';
 import { Appearance, type Themes } from '@/Appearance';
-import type { User, Booking, Driver, VehicleType, DashboardStats } from '@/types';
+import type { User, Booking, TourEnquiry, Car, DashboardStats } from '@/types';
 
 import { AppSidebar, SidebarTrigger, sections, type Page } from '@/components/app-sidebar';
 
@@ -32,6 +32,8 @@ export function AdminRoutes(props: PanelProps) {
             {sections.map(({ page, path }) => (
                 <Route key={page} path={path} element={<Panel {...props} page={page} />} />
             ))}
+            <Route path="/vehicles" element={<Navigate to="/cars" replace />} />
+            <Route path="/drivers" element={<Navigate to="/bookings" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
     );
@@ -41,18 +43,15 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
     const { number, search, setNumber, setSearch } = useAdminStore();
     const client = useQueryClient();
     const dashboard = useResource<Dashboard>('dashboard', page === 'Overview');
-    const drivers = useResource<{ data: Driver[] }>('drivers', ['Overview', 'Drivers', 'Bookings'].includes(page));
-    const vehicles = useResource<{ data: VehicleType[] }>(
-        'vehicle-types',
-        page === 'Vehicles' || page === 'Drivers',
-    );
+    const cars = useResource<{ data: Car[] }>('cars', page === 'Cars');
+    const enquiries = useResource<{ data: TourEnquiry[] }>('tour-management', page === 'Tour enquiries');
     const themes = useResource<Themes>('settings/theme', page === 'Appearance');
     const bookings = useResource<BookingPage>(
         'bookings',
         page === 'Bookings',
         '?page=' + number + '&search=' + encodeURIComponent(search),
     );
-    const active = [dashboard, drivers, vehicles, themes, bookings].filter((query) => query.isEnabled);
+    const active = [dashboard, cars, enquiries, themes, bookings].filter((query) => query.isEnabled);
     const mutation = useMutation({
         mutationFn: ({ path, body, method }: Change) =>
             apiRequest('/admin/' + path, { method, body: JSON.stringify(body) }),
@@ -61,7 +60,6 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
             const group = path.split('/')[0];
             const affected = new Set([group, 'dashboard']);
             if (group !== 'bookings') affected.add('bookings');
-            if (group === 'vehicle-types') affected.add('drivers');
             await Promise.all([...affected].map((key) => client.invalidateQueries({ queryKey: ['admin', key] })));
         },
     });
@@ -82,57 +80,69 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
     function ride(booking: Booking): ReactNode {
         const path = 'bookings/' + booking.id;
         return (
-            <Card key={booking.id} className="grid items-center gap-3 p-4 md:grid-cols-[1fr_1.5fr_auto]">
+            <Card key={booking.id} className="grid items-center gap-3 p-4 lg:grid-cols-[1fr_1.5fr_auto]">
                 <div>
-                    <small className="font-mono text-muted-foreground">{booking.booking_code}</small>
-                    <h3 className="font-semibold">{booking.customer_name}</h3>
-                    {booking.customer_phone}
+                    <small className="font-mono text-muted-foreground">{booking.booking_no}</small>
+                    <h3 className="font-semibold">{booking.name}</h3>
+                    {booking.phone}
                 </div>
                 <div>
                     <strong>
-                        {booking.pickup_location} → {booking.dropoff_location}
+                        {booking.pickup_location} → {booking.drop_location}
                     </strong>
-                    <p>{new Date(booking.pickup_at).toLocaleString('en-IN')}</p>
-                    <p className="text-muted-foreground">
-                        {booking.vehicle_type?.name} · {booking.passengers} pax ·{' '}
-                        {money.format(booking.estimated_fare)}
+                    <p>
+                        {booking.ride_date} {booking.ride_time}
                     </p>
-                    {booking.notes}
+                    <p className="text-muted-foreground">
+                        {booking.vehicle_type} · {money.format(booking.fare)} · Payment{' '}
+                        {booking.payment_status ?? 'unknown'}
+                    </p>
+                    {booking.note}
                 </div>
                 <div className="grid gap-2">
-                    <select
-                        aria-label="Driver"
-                        value={booking.driver_id ?? ''}
-                        onChange={(e) =>
-                            write(path, {
-                                driver_id: Number(e.target.value) || null,
-                                status: e.target.value ? 'assigned' : 'pending',
-                            })
-                        }
-                    >
-                        <option value="">Unassigned</option>
-                        {drivers.data?.data.map((driver) => (
-                            <option key={driver.id} value={driver.id}>
-                                {driver.name} · {driver.status}
-                            </option>
-                        ))}
-                    </select>
                     <select
                         aria-label="Ride status"
                         value={booking.status}
                         onChange={(e) => write(path, { status: e.target.value })}
                     >
-                        {['pending', 'confirmed', 'assigned', 'completed', 'cancelled'].map((status) => (
-                            <option disabled={status === 'assigned' && !booking.driver_id} key={status}>
-                                {status}
-                            </option>
+                        {['pending', 'confirmed', 'completed', 'cancelled'].map((status) => (
+                            <option key={status}>{status}</option>
                         ))}
                     </select>
+                    <details>
+                        <summary className="cursor-pointer">{booking.driver_name || 'Assign driver'}</summary>
+                        <form
+                            key={JSON.stringify([booking.driver_name, booking.driver_phone])}
+                            className="mt-2 grid gap-2"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                write(path, Object.fromEntries(new FormData(e.currentTarget)));
+                            }}
+                        >
+                            <label>
+                                Driver name
+                                <input
+                                    name="driver_name"
+                                    maxLength={120}
+                                    defaultValue={booking.driver_name ?? ''}
+                                />
+                            </label>
+                            <label>
+                                Driver phone
+                                <input
+                                    type="tel"
+                                    name="driver_phone"
+                                    maxLength={30}
+                                    defaultValue={booking.driver_phone ?? ''}
+                                />
+                            </label>
+                            <Button>Save driver</Button>
+                        </form>
+                    </details>
                 </div>
             </Card>
         );
     }
-    const driversPage = page === 'Drivers';
     const sidebar = {
         appName,
         user,
@@ -182,15 +192,15 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                                 Icon: CalendarDays,
                                             },
                                             {
-                                                label: 'Available drivers',
-                                                value: stats.active_drivers,
-                                                detail: stats.total_drivers + ' drivers in fleet',
-                                                Icon: Users,
+                                                label: 'Active cars',
+                                                value: stats.active_cars,
+                                                detail: stats.tour_enquiries + ' tour enquiries',
+                                                Icon: CarFront,
                                             },
                                             {
-                                                label: 'Completed revenue',
-                                                value: money.format(stats.completed_revenue),
-                                                detail: stats.vehicle_types + ' active vehicle types',
+                                                label: 'Confirmed revenue',
+                                                value: money.format(stats.confirmed_revenue),
+                                                detail: 'Confirmed and completed bookings',
                                                 Icon: IndianRupee,
                                             },
                                         ].map(({ label, value, detail, Icon }) => (
@@ -252,131 +262,117 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                     </div>
                                 </>
                             )}
-                            {(driversPage || page === 'Vehicles') && (
-                                <Card className="p-5">
-                                    <form
-                                        key={page}
-                                        className="grid items-end gap-4 md:grid-cols-2"
-                                        onSubmit={async (e) => {
-                                            e.preventDefault();
-                                            const form = e.currentTarget;
-                                            if (
-                                                await write(
-                                                    driversPage ? 'drivers' : 'vehicle-types',
-                                                    Object.fromEntries(new FormData(form)),
-                                                    'POST',
-                                                )
-                                            )
-                                                form.reset();
-                                        }}
-                                    >
-                                        <label>
-                                            Name
-                                            <input required name="name" />
-                                        </label>
-                                        {driversPage ? (
-                                            <>
-                                                <label>
-                                                    Phone
-                                                    <input required name="phone" />
-                                                </label>
-                                                <label>
-                                                    Licence number
-                                                    <input required name="license_number" />
-                                                </label>
-                                                <label>
-                                                    Registration
-                                                    <input name="vehicle_number" />
-                                                </label>
-                                                <label>
-                                                    Vehicle type
-                                                    <select name="vehicle_type_id">
-                                                        <option value="">None</option>
-                                                        {vehicles.data?.data.map((v) => (
-                                                            <option key={v.id} value={v.id}>
-                                                                {v.name}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                </label>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <label>
-                                                    Seats
-                                                    <input type="number" required min="1" name="capacity" />
-                                                </label>
-                                                <label>
-                                                    Base fare (₹)
-                                                    <input
-                                                        required
-                                                        type="number"
-                                                        min="0"
-                                                        step=".01"
-                                                        name="base_fare"
-                                                    />
-                                                </label>
-                                                <label>
-                                                    Rate per km (₹)
-                                                    <input
-                                                        required
-                                                        type="number"
-                                                        min="0"
-                                                        step=".01"
-                                                        name="per_km_rate"
-                                                    />
-                                                </label>
-                                            </>
-                                        )}
-                                        <Button>{driversPage ? 'Add driver' : 'Add vehicle type'}</Button>
-                                    </form>
-                                </Card>
+                            {page === 'Tour enquiries' && enquiries.data && (
+                                <>
+                                    {!enquiries.data.data.length && 'No tour enquiries yet.'}
+                                    {enquiries.data.data.map((item) => (
+                                        <Card key={item.id} className="p-4">
+                                            <strong>{item.client_name}</strong> · {item.contact_number}
+                                            <p>
+                                                {item.trip_start_date} · {item.booking_status}
+                                            </p>
+                                            <p>{item.package_details}</p>
+                                        </Card>
+                                    ))}
+                                </>
                             )}
-                            {driversPage &&
-                                drivers.data?.data.map((d) => (
-                                    <Card
-                                        key={d.id}
-                                        className="flex flex-wrap items-center justify-between gap-2 p-4"
-                                    >
-                                        <div>
-                                            <strong>{d.name}</strong> · {d.phone}
-                                            <p>
-                                                {d.vehicle_type?.name} {d.vehicle_number}
-                                            </p>
-                                        </div>
-                                        <select
-                                            aria-label={d.name + ' availability'}
-                                            value={d.status}
-                                            onChange={(e) => write('drivers/' + d.id, { status: e.target.value })}
+                            {page === 'Cars' && (
+                                <>
+                                    <Card className="p-5">
+                                        <form
+                                            className="grid items-end gap-4 md:grid-cols-2"
+                                            onSubmit={async (e) => {
+                                                e.preventDefault();
+                                                const form = e.currentTarget;
+                                                if (
+                                                    await write(
+                                                        'cars',
+                                                        Object.fromEntries(new FormData(form)),
+                                                        'POST',
+                                                    )
+                                                )
+                                                    form.reset();
+                                            }}
                                         >
-                                            {['available', 'busy', 'offline'].map((status) => (
-                                                <option key={status}>{status}</option>
-                                            ))}
-                                        </select>
+                                            <label>
+                                                Car name
+                                                <input required name="car_name" />
+                                            </label>
+                                            <label>
+                                                Seats
+                                                <input required type="number" min="1" max="50" name="passengers" />
+                                            </label>
+                                            <label>
+                                                Minimum fare (₹)
+                                                <input
+                                                    required
+                                                    type="number"
+                                                    min="0"
+                                                    step=".01"
+                                                    name="base_fare"
+                                                />
+                                            </label>
+                                            <label>
+                                                One-way (₹/km)
+                                                <input
+                                                    required
+                                                    type="number"
+                                                    min="0"
+                                                    step=".01"
+                                                    name="price_per_km_one_way"
+                                                />
+                                            </label>
+                                            <label>
+                                                Round trip (₹/km)
+                                                <input
+                                                    required
+                                                    type="number"
+                                                    min="0"
+                                                    step=".01"
+                                                    name="price_per_km"
+                                                />
+                                            </label>
+                                            <label>
+                                                Local (₹/hour)
+                                                <input
+                                                    required
+                                                    type="number"
+                                                    min="0"
+                                                    step=".01"
+                                                    name="price_per_hour"
+                                                />
+                                            </label>
+                                            <Button>Add car</Button>
+                                        </form>
                                     </Card>
-                                ))}
-                            {page === 'Vehicles' &&
-                                vehicles.data?.data.map((v) => (
-                                    <Card
-                                        key={v.id}
-                                        className="flex flex-wrap items-center justify-between gap-2 p-4"
-                                    >
-                                        <div>
-                                            <strong>{v.name}</strong> · {v.capacity} seats
-                                            <p>
-                                                {money.format(v.base_fare)} + {money.format(v.per_km_rate)}/km
-                                            </p>
-                                        </div>
-                                        <Button
-                                            variant="outline"
-                                            onClick={() =>
-                                                write('vehicle-types/' + v.id, { is_active: !v.is_active })
-                                            }
+                                    {cars.data?.data.map((car) => (
+                                        <Card
+                                            key={car.id}
+                                            className="flex flex-wrap items-center justify-between gap-3 p-4"
                                         >
-                                            {v.is_active ? 'Deactivate' : 'Activate'}
-                                        </Button>
-                                    </Card>
-                                ))}
+                                            <div>
+                                                <strong>{car.car_name}</strong> · {car.passengers} seats
+                                                <p>
+                                                    One-way {money.format(car.one_way_rate)}/km · Round trip{' '}
+                                                    {money.format(car.round_trip_rate)}/km · Local{' '}
+                                                    {money.format(car.hourly_rate)}/hr
+                                                </p>
+                                            </div>
+                                            <Button
+                                                variant="outline"
+                                                onClick={() =>
+                                                    write('cars/' + car.id, {
+                                                        car_name: car.car_name,
+                                                        status: !car.status,
+                                                    })
+                                                }
+                                            >
+                                                {car.status ? 'Deactivate' : 'Activate'}
+                                            </Button>
+                                        </Card>
+                                    ))}
+                                </>
+                            )}
                             {page === 'Appearance' && themes.data && <Appearance themes={themes.data} />}
                         </fieldset>
                     )}

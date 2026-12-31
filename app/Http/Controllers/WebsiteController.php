@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\VehicleType;
+use App\Models\Car;
+use App\Models\Post;
+use App\Models\TourPackage;
 use App\Support\ThemeSettings;
 use Illuminate\Contracts\View\View;
 use Throwable;
@@ -15,16 +17,19 @@ class WebsiteController extends Controller
     public function index(): View
     {
         try {
-            $vehicleTypes = VehicleType::query()
-                ->where('is_active', true)
-                ->orderBy('sort_order')
-                ->get();
+            $cars = Car::query()->active()->orderBy('sort_order')->get();
+            $tourPackages = TourPackage::query()->with(['itineraries', 'inclusions'])->latest()->limit(6)->get();
+            $posts = Post::query()->with('category')->published()->latest('published_at')->limit(6)->get();
         } catch (Throwable) {
-            $vehicleTypes = collect();
+            $cars = collect();
+            $tourPackages = collect();
+            $posts = collect();
         }
 
         return view('website.home', [
-            'vehicleTypes' => $vehicleTypes,
+            'cars' => $cars,
+            'tourPackages' => $tourPackages,
+            'posts' => $posts,
             'websiteThemeCss' => ThemeSettings::toCss('website'),
             'websiteTheme' => ThemeSettings::get('website'),
         ]);

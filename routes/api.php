@@ -2,17 +2,20 @@
 
 use App\Http\Controllers\Api\Admin\AuthController;
 use App\Http\Controllers\Api\Admin\BookingController;
+use App\Http\Controllers\Api\Admin\CarController;
+use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\DashboardController;
-use App\Http\Controllers\Api\Admin\DriverController;
+use App\Http\Controllers\Api\Admin\PostController;
 use App\Http\Controllers\Api\Admin\ThemeSettingsController;
-use App\Http\Controllers\Api\Admin\VehicleTypeController;
+use App\Http\Controllers\Api\Admin\TourManagementController;
+use App\Http\Controllers\Api\Admin\TourPackageController;
 use App\Http\Controllers\Api\PublicController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('public')->name('api.public.')->group(function (): void {
     Route::get('/config', [PublicController::class, 'config'])->name('config');
     Route::post('/bookings', [PublicController::class, 'storeBooking'])->name('bookings.store');
-    Route::get('/bookings/{bookingCode}', [PublicController::class, 'trackBooking'])->name('bookings.track');
+    Route::get('/bookings/{bookingNo}', [PublicController::class, 'trackBooking'])->name('bookings.track');
 });
 
 Route::prefix('admin')->name('api.admin.')->group(function (): void {
@@ -24,8 +27,11 @@ Route::prefix('admin')->name('api.admin.')->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         Route::apiResource('bookings', BookingController::class);
-        Route::apiResource('drivers', DriverController::class);
-        Route::apiResource('vehicle-types', VehicleTypeController::class);
+        Route::apiResource('cars', CarController::class);
+        Route::apiResource('tour-packages', TourPackageController::class);
+        Route::apiResource('tour-management', TourManagementController::class);
+        Route::apiResource('categories', CategoryController::class);
+        Route::apiResource('posts', PostController::class);
 
         Route::get('/settings/theme', [ThemeSettingsController::class, 'show'])->name('theme.show');
         Route::put('/settings/theme/{scope}', [ThemeSettingsController::class, 'update'])->name('theme.update');

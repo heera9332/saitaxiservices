@@ -31,9 +31,11 @@ class DatabaseSeeder extends Seeder
         ThemeSettings::save('website', ThemeSettings::defaultFor('website'));
 
         $this->call([
-            VehicleTypeSeeder::class,
-            DriverSeeder::class,
+            CarSeeder::class,
             BookingSeeder::class,
+            TourPackageSeeder::class,
+            CategorySeeder::class,
+            PostSeeder::class,
         ]);
     }
 }

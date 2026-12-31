@@ -25,64 +25,49 @@ export interface User {
     phone: string | null;
 }
 
-export interface VehicleType {
+export interface Car {
     id: number;
-    name: string;
-    slug: string;
-    capacity: number;
-    luggage_capacity: number;
-    base_fare: number;
-    per_km_rate: number;
-    description: string | null;
-    features: string[];
-    is_active: boolean;
-    sort_order: number;
-    drivers_count?: number;
-    bookings_count?: number;
+    car_name: string;
+    passengers: number;
+    one_way_rate: number;
+    round_trip_rate: number;
+    hourly_rate: number;
+    status: boolean;
 }
 
-export interface Driver {
+export interface TourEnquiry {
     id: number;
-    name: string;
-    phone: string;
-    email: string | null;
-    license_number: string;
-    vehicle_type_id: number | null;
-    vehicle_type?: { id: number; name: string } | null;
-    vehicle_number: string | null;
-    vehicle_model: string | null;
-    status: 'available' | 'busy' | 'offline';
-    rating: number;
-    total_trips: number;
+    client_name: string;
+    contact_number: string | null;
+    trip_start_date: string | null;
+    package_details: string | null;
+    booking_status: string;
 }
 
 export interface Booking {
     id: number;
-    booking_code: string;
-    customer_name: string;
-    customer_phone: string;
-    customer_email: string | null;
+    booking_no: string;
+    name: string;
+    phone: string;
     pickup_location: string;
-    dropoff_location: string;
-    pickup_at: string;
-    trip_type: 'one_way' | 'round_trip' | 'airport' | 'hourly';
-    vehicle_type_id: number | null;
-    vehicle_type?: { id: number; name: string } | null;
-    driver_id: number | null;
-    driver?: { id: number; name: string; phone: string; vehicle_number: string | null } | null;
-    passengers: number;
-    distance_km: number | null;
-    estimated_fare: number;
-    status: 'pending' | 'confirmed' | 'assigned' | 'completed' | 'cancelled';
-    notes: string | null;
-    created_at: string;
+    drop_location: string;
+    ride_date: string | null;
+    ride_time: string | null;
+    vehicle_type: string | null;
+    driver_name: string | null;
+    driver_phone: string | null;
+    fare: number;
+    status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
+    payment_status: string | null;
+    note: string | null;
 }
 
 export interface DashboardStats {
     total_bookings: number;
     pending_bookings: number;
-    active_drivers: number;
-    total_drivers: number;
-    vehicle_types: number;
-    completed_revenue: number;
+    active_cars: number;
+    tour_packages: number;
+    tour_enquiries: number;
+    published_posts: number;
+    confirmed_revenue: number;
 }

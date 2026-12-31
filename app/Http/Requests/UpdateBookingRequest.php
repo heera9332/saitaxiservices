@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\TripType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,20 +27,30 @@ class UpdateBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'customer_name' => ['sometimes', 'string', 'max:120'],
-            'customer_phone' => ['sometimes', 'string', 'max:30'],
-            'customer_email' => ['nullable', 'email', 'max:150'],
+            'name' => ['sometimes', 'string', 'max:120'],
+            'phone' => ['sometimes', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:150'],
             'pickup_location' => ['sometimes', 'string', 'max:255'],
-            'dropoff_location' => ['sometimes', 'string', 'max:255'],
-            'pickup_at' => ['sometimes', 'date'],
+            'drop_location' => ['sometimes', 'string', 'max:255'],
+            'ride_date' => ['sometimes', 'nullable', 'date'],
+            'ride_time' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'return_date' => ['sometimes', 'nullable', 'date'],
+            'return_time' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'car_id' => ['sometimes', 'nullable', 'exists:cars,id'],
+            'vehicle_type' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'driver_name' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'driver_phone' => ['sometimes', 'nullable', 'string', 'max:30'],
             'trip_type' => ['sometimes', Rule::enum(TripType::class)],
-            'vehicle_type_id' => ['sometimes', 'nullable', 'exists:vehicle_types,id'],
-            'driver_id' => ['sometimes', 'nullable', 'exists:drivers,id'],
-            'passengers' => ['sometimes', 'integer', 'min:1', 'max:16'],
-            'distance_km' => ['sometimes', 'nullable', 'numeric', 'min:1', 'max:5000'],
-            'estimated_fare' => ['sometimes', 'numeric', 'min:0'],
+            'distance_km' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:5000'],
+            'duration_hours' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:240'],
+            'total_distance' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:10000'],
+            'fare' => ['sometimes', 'numeric', 'min:0'],
             'status' => ['sometimes', Rule::enum(BookingStatus::class)],
-            'notes' => ['nullable', 'string', 'max:1000'],
+            'payment_method' => ['sometimes', 'nullable', Rule::enum(PaymentMethod::class)],
+            'payment_status' => ['sometimes', 'nullable', Rule::in(['pending', 'paid', 'failed', 'refunded'])],
+            'disability_status' => ['sometimes', 'nullable', Rule::in(['Yes', 'No'])],
+            'disability_note' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'note' => ['sometimes', 'nullable', 'string', 'max:1000'],
         ];
     }
 }

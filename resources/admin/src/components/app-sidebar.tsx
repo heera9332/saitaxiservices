@@ -23,8 +23,8 @@ import type { User } from '@/types';
 export const sections = [
     { page: 'Overview', path: '/', Icon: LayoutDashboard },
     { page: 'Bookings', path: '/bookings', Icon: CalendarDays },
-    { page: 'Drivers', path: '/drivers', Icon: Users },
-    { page: 'Vehicles', path: '/vehicles', Icon: CarFront },
+    { page: 'Tour enquiries', path: '/tour-management', Icon: Users },
+    { page: 'Cars', path: '/cars', Icon: CarFront },
     { page: 'Appearance', path: '/appearance', Icon: Palette },
 ] as const;
 export type Page = (typeof sections)[number]['page'];
@@ -44,7 +44,7 @@ function Navigation({
     const [fleet, setFleet] = useState(true);
     const { pathname } = useLocation();
     useEffect(() => {
-        if (pathname === '/drivers' || pathname === '/vehicles') setFleet(true);
+        if (pathname === '/tour-management' || pathname === '/cars') setFleet(true);
         setMenu(null);
     }, [pathname]);
     const initials = user.name
@@ -135,7 +135,7 @@ function Navigation({
                     <>
                         <button className={row} aria-expanded={fleet} onClick={() => setFleet(!fleet)}>
                             <CarFront />
-                            Fleet
+                            Fleet & tours
                             <ChevronRight className={cn('ml-auto transition-transform', fleet && 'rotate-90')} />
                         </button>
                         {fleet && (

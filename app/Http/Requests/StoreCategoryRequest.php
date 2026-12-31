@@ -2,12 +2,11 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\DriverStatus;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class StoreDriverRequest extends FormRequest
+class StoreCategoryRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -24,15 +23,13 @@ class StoreDriverRequest extends FormRequest
      */
     public function rules(): array
     {
+        $categoryId = $this->route('category')?->id;
+
         return [
             'name' => ['required', 'string', 'max:120'],
-            'phone' => ['required', 'string', 'max:30', 'unique:drivers,phone'],
-            'email' => ['nullable', 'email', 'max:150'],
-            'license_number' => ['required', 'string', 'max:60', 'unique:drivers,license_number'],
-            'vehicle_type_id' => ['nullable', 'exists:vehicle_types,id'],
-            'vehicle_number' => ['nullable', 'string', 'max:30'],
-            'vehicle_model' => ['nullable', 'string', 'max:100'],
-            'status' => ['sometimes', Rule::enum(DriverStatus::class)],
+            'slug' => ['nullable', 'string', 'max:140', Rule::unique('categories', 'slug')->ignore($categoryId)],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'status' => ['sometimes', Rule::in(['active', 'inactive'])],
         ];
     }
 }

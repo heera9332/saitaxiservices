@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\PaymentMethod;
 use App\Enums\TripType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -25,17 +26,24 @@ class StoreBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'customer_name' => ['required', 'string', 'max:120'],
-            'customer_phone' => ['required', 'string', 'max:30'],
-            'customer_email' => ['nullable', 'email', 'max:150'],
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:150'],
             'pickup_location' => ['required', 'string', 'max:255'],
-            'dropoff_location' => ['required', 'string', 'max:255'],
-            'pickup_at' => ['required', 'date'],
+            'drop_location' => ['required', 'string', 'max:255'],
+            'ride_date' => ['required', 'date'],
+            'ride_time' => ['nullable', 'string', 'max:20'],
+            'return_date' => ['nullable', 'date', 'after_or_equal:ride_date'],
+            'return_time' => ['nullable', 'string', 'max:20'],
+            'car_id' => ['nullable', 'exists:cars,id'],
+            'vehicle_type' => ['nullable', 'string', 'max:120'],
             'trip_type' => ['required', Rule::enum(TripType::class)],
-            'vehicle_type_id' => ['required', 'exists:vehicle_types,id'],
-            'passengers' => ['required', 'integer', 'min:1', 'max:16'],
-            'distance_km' => ['nullable', 'numeric', 'min:1', 'max:5000'],
-            'notes' => ['nullable', 'string', 'max:1000'],
+            'distance_km' => ['nullable', 'numeric', 'min:0', 'max:5000'],
+            'duration_hours' => ['nullable', 'numeric', 'min:0.5', 'max:240'],
+            'disability_status' => ['nullable', Rule::in(['Yes', 'No'])],
+            'disability_note' => ['nullable', 'string', 'max:500'],
+            'payment_method' => ['nullable', Rule::enum(PaymentMethod::class)],
+            'note' => ['nullable', 'string', 'max:1000'],
         ];
     }
 }

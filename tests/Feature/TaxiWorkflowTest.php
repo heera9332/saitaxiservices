@@ -3,9 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
-use App\Models\Driver;
+use App\Models\Car;
 use App\Models\User;
-use App\Models\VehicleType;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
 
@@ -47,30 +46,29 @@ class TaxiWorkflowTest extends TestCase
 
     public function test_public_booking_tracks_dispatcher_assignment_and_server_calculated_fare(): void
     {
-        $vehicle = VehicleType::factory()->create(['base_fare' => 100, 'per_km_rate' => 12]);
-        $driver = Driver::factory()->for($vehicle)->create();
+        $car = Car::factory()->create(['base_fare' => 100, 'price_per_km_one_way' => 22]);
         $dispatcher = User::factory()->create(['role' => UserRole::Dispatcher]);
 
         $booking = $this->postJson(route('api.public.bookings.store'), [
-            'customer_name' => 'Asha',
-            'customer_phone' => '9876543210',
+            'name' => 'Asha',
+            'phone' => '9876543210',
             'pickup_location' => 'Station',
-            'dropoff_location' => 'Airport',
-            'pickup_at' => now()->addDay()->toDateTimeString(),
+            'drop_location' => 'Airport',
+            'ride_date' => now()->addDay()->toDateString(),
             'trip_type' => 'one_way',
-            'vehicle_type_id' => $vehicle->id,
-            'passengers' => 2,
+            'car_id' => $car->id,
+            'payment_method' => 'cod',
             'distance_km' => 10,
-            'estimated_fare' => 1,
-        ])->assertCreated()->assertJsonPath('data.estimated_fare', 220)
+            'fare' => 1,
+        ])->assertCreated()->assertJsonPath('data.fare', 220)
             ->assertJsonPath('data.status', 'pending')->json('data');
 
         $this->actingAs($dispatcher)->patchJson(route('api.admin.bookings.update', $booking['id']), [
-            'driver_id' => $driver->id,
-        ])->assertOk()->assertJsonPath('data.status', 'assigned');
+            'driver_name' => 'Dev', 'driver_phone' => '9876543211', 'status' => 'confirmed',
+        ])->assertOk()->assertJsonPath('data.status', 'confirmed');
 
-        $this->getJson(route('api.public.bookings.track', $booking['booking_code']))
-            ->assertOk()->assertJsonPath('data.driver.name', $driver->name)
-            ->assertJsonMissingPath('data.customer_phone');
+        $this->getJson(route('api.public.bookings.track', $booking['booking_no']))
+            ->assertOk()->assertJsonPath('data.driver_name', 'Dev')
+            ->assertJsonMissingPath('data.phone');
     }
 }

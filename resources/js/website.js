@@ -4,8 +4,7 @@ function formatCurrency(value) {
     return new Intl.NumberFormat('en-IN', {
         style: 'currency',
         currency: 'INR',
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        maximumFractionDigits: 0,
     }).format(Number(value) || 0);
 }
 
@@ -18,72 +17,117 @@ function escapeHtml(value) {
         .replace(/'/g, '&#39;');
 }
 
-function setDefaultPickupTime() {
-    const input = document.getElementById('pickup_at');
-    if (!input || input.value) {
-        return;
+function setDefaultRideDate() {
+    const input = document.getElementById('ride_date');
+    if (input && !input.value) {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        input.value = tomorrow.toISOString().slice(0, 10);
     }
-
-    const now = new Date();
-    now.setHours(now.getHours() + 1, 0, 0, 0);
-    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-    input.value = local.toISOString().slice(0, 16);
 }
 
 function setupThemeToggle() {
     const button = document.getElementById('theme-toggle');
-    if (!button) {
-        return;
-    }
-
-    button.addEventListener('click', () => {
+    button?.addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark');
         try {
             localStorage.setItem(MODE_KEY, isDark ? 'dark' : 'light');
         } catch {
-            // Ignore storage errors
+            // Ignore storage quota errors
         }
     });
 }
 
 function updateFareEstimate() {
-    const vehicleSelect = document.getElementById('vehicle_type_id');
-    const distanceInput = document.getElementById('distance_km');
+    const tripType = document.getElementById('trip_type')?.value || 'one_way';
+    const carSelect = document.getElementById('car_id');
+    const distance = Math.max(parseFloat(document.getElementById('distance_km')?.value || '0') || 0, 0);
+    const hours = Math.max(parseFloat(document.getElementById('duration_hours')?.value || '0') || 0, 0);
     const fareEl = document.getElementById('estimated-fare');
     const breakdownEl = document.getElementById('fare-breakdown');
 
-    if (!vehicleSelect || !fareEl || !breakdownEl) {
+    if (!carSelect || !fareEl || !breakdownEl) {
         return;
     }
 
-    const selected = vehicleSelect.options[vehicleSelect.selectedIndex];
-    const baseFare = parseFloat(selected?.dataset.baseFare || '0');
-    const perKm = parseFloat(selected?.dataset.perKm || '0');
-    const distance = Math.max(parseFloat(distanceInput?.value || '0') || 0, 0);
-
-    if (!selected?.value) {
+    const option = carSelect.options[carSelect.selectedIndex];
+    if (!option?.value) {
         fareEl.textContent = formatCurrency(0);
-        breakdownEl.textContent = 'Select a vehicle type';
+        breakdownEl.textContent = 'Select a car to estimate fare';
         return;
     }
 
-    const total = baseFare + distance * perKm;
-    fareEl.textContent = formatCurrency(total);
-    breakdownEl.textContent = `${formatCurrency(baseFare)} base + ${distance} km × ${formatCurrency(perKm)}`;
+    const baseFare = parseFloat(option.dataset.baseFare || '300');
+    const oneWayRate = parseFloat(option.dataset.oneWay || '16');
+    const roundTripRate = parseFloat(option.dataset.roundTrip || '12');
+    const hourlyRate = parseFloat(option.dataset.hourly || '250');
+
+    let fare = baseFare;
+    let label = '';
+
+    if (tripType === 'round_trip') {
+        const totalDist = distance * 2;
+        fare = Math.max(baseFare, Math.round(totalDist * roundTripRate));
+        label = `${totalDist} km round trip × ${formatCurrency(roundTripRate)}/km (min ${formatCurrency(baseFare)})`;
+    } else if (tripType === 'local') {
+        const effectiveHours = hours > 0 ? hours : 1;
+        fare = Math.max(baseFare, Math.round(effectiveHours * hourlyRate));
+        label = `${effectiveHours} hrs × ${formatCurrency(hourlyRate)}/hr (min ${formatCurrency(baseFare)})`;
+    } else {
+        fare = Math.max(baseFare, Math.round(distance * oneWayRate));
+        label = `${distance} km one-way × ${formatCurrency(oneWayRate)}/km (min ${formatCurrency(baseFare)})`;
+    }
+
+    fareEl.textContent = formatCurrency(fare);
+    breakdownEl.textContent = label;
 }
 
-function setupVehicleSelectors() {
-    const vehicleSelect = document.getElementById('vehicle_type_id');
-    const distanceInput = document.getElementById('distance_km');
+function setTripType(tripType) {
+    const hidden = document.getElementById('trip_type');
+    if (hidden) {
+        hidden.value = tripType;
+    }
 
-    vehicleSelect?.addEventListener('change', updateFareEstimate);
-    distanceInput?.addEventListener('input', updateFareEstimate);
+    document.querySelectorAll('[data-trip-tab]').forEach((tab) => {
+        const active = tab.getAttribute('data-trip-tab') === tripType;
+        tab.classList.toggle('bg-primary', active);
+        tab.classList.toggle('text-primary-foreground', active);
+        tab.classList.toggle('text-muted-foreground', !active);
+    });
 
-    document.querySelectorAll('[data-select-vehicle]').forEach((btn) => {
+    const isRoundTrip = tripType === 'round_trip';
+    const isLocal = tripType === 'local';
+
+    document.getElementById('return-date-wrap')?.classList.toggle('hidden', !isRoundTrip);
+    document.getElementById('return-time-wrap')?.classList.toggle('hidden', !isRoundTrip);
+    document.getElementById('distance-wrap')?.classList.toggle('hidden', isLocal);
+    document.getElementById('duration-wrap')?.classList.toggle('hidden', !isLocal);
+
+    updateFareEstimate();
+}
+
+function setupFormControls() {
+    document.querySelectorAll('[data-trip-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+            setTripType(tab.getAttribute('data-trip-tab') || 'one_way');
+        });
+    });
+
+    document.getElementById('car_id')?.addEventListener('change', updateFareEstimate);
+    document.getElementById('distance_km')?.addEventListener('input', updateFareEstimate);
+    document.getElementById('duration_hours')?.addEventListener('input', updateFareEstimate);
+
+    document.getElementById('disability_status')?.addEventListener('change', (event) => {
+        const show = event.target.value === 'Yes';
+        document.getElementById('disability-note-wrap')?.classList.toggle('hidden', !show);
+    });
+
+    document.querySelectorAll('[data-select-car]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            const vehicleId = btn.getAttribute('data-select-vehicle');
-            if (vehicleSelect && vehicleId) {
-                vehicleSelect.value = vehicleId;
+            const carSelect = document.getElementById('car_id');
+            const carId = btn.getAttribute('data-select-car');
+            if (carSelect && carId) {
+                carSelect.value = carId;
                 updateFareEstimate();
                 document.getElementById('book')?.scrollIntoView({ behavior: 'smooth' });
             }
@@ -119,18 +163,27 @@ function setupBookingForm() {
         submitBtn.disabled = true;
         submitBtn.textContent = 'Submitting...';
 
-        const formData = new FormData(form);
+        const fd = new FormData(form);
+        const tripType = String(fd.get('trip_type') || 'one_way');
+
         const payload = {
-            customer_name: String(formData.get('customer_name') || '').trim(),
-            customer_phone: String(formData.get('customer_phone') || '').trim(),
-            pickup_location: String(formData.get('pickup_location') || '').trim(),
-            dropoff_location: String(formData.get('dropoff_location') || '').trim(),
-            pickup_at: new Date(String(formData.get('pickup_at'))).toJSON(),
-            trip_type: String(formData.get('trip_type') || 'one_way'),
-            vehicle_type_id: Number(formData.get('vehicle_type_id')),
-            passengers: Number(formData.get('passengers') || 1),
-            distance_km: formData.get('distance_km') ? Number(formData.get('distance_km')) : 15,
-            notes: String(formData.get('notes') || '').trim() || null,
+            name: String(fd.get('name') || '').trim(),
+            phone: String(fd.get('phone') || '').trim(),
+            email: String(fd.get('email') || '').trim() || null,
+            pickup_location: String(fd.get('pickup_location') || '').trim(),
+            drop_location: String(fd.get('drop_location') || '').trim(),
+            ride_date: String(fd.get('ride_date') || ''),
+            ride_time: String(fd.get('ride_time') || '') || null,
+            return_date: tripType === 'round_trip' ? String(fd.get('return_date') || '') || null : null,
+            return_time: tripType === 'round_trip' ? String(fd.get('return_time') || '') || null : null,
+            car_id: fd.get('car_id') ? Number(fd.get('car_id')) : null,
+            trip_type: tripType,
+            distance_km: !tripType.includes('local') && fd.get('distance_km') ? Number(fd.get('distance_km')) : null,
+            duration_hours: tripType === 'local' && fd.get('duration_hours') ? Number(fd.get('duration_hours')) : null,
+            disability_status: String(fd.get('disability_status') || 'No'),
+            disability_note: String(fd.get('disability_note') || '').trim() || null,
+            payment_method: String(fd.get('payment_method') || 'cod'),
+            note: String(fd.get('note') || '').trim() || null,
         };
 
         try {
@@ -147,7 +200,7 @@ function setupBookingForm() {
 
             if (!response.ok) {
                 const errors = json?.errors ? Object.values(json.errors).flat().join(' ') : null;
-                showFeedback(feedback, 'error', escapeHtml(errors || json?.message || 'Unable to submit booking. Please check your details.'));
+                showFeedback(feedback, 'error', escapeHtml(errors || json?.message || 'Unable to submit booking.'));
                 return;
             }
 
@@ -155,29 +208,30 @@ function setupBookingForm() {
             showFeedback(
                 feedback,
                 'success',
-                `<strong>Booking request received. Awaiting confirmation.</strong> Your tracking code is <code class="rounded bg-background px-1.5 py-0.5 font-mono font-bold text-foreground">${escapeHtml(booking.booking_code)}</code>. Estimated fare: <strong>${escapeHtml(formatCurrency(booking.estimated_fare))}</strong>.`,
+                `<strong>Booking request received. Awaiting confirmation.</strong> Your booking number is <code class="rounded bg-background px-1.5 py-0.5 font-mono font-bold text-foreground">${escapeHtml(booking.booking_no)}</code>. Estimated fare: <strong>${escapeHtml(formatCurrency(booking.fare))}</strong>.`,
             );
 
-            const trackInput = document.getElementById('booking_code_input');
-            if (trackInput && booking.booking_code) {
-                trackInput.value = booking.booking_code;
+            const trackInput = document.getElementById('booking_no_input');
+            if (trackInput && booking.booking_no) {
+                trackInput.value = booking.booking_no;
             }
 
             form.reset();
-            setDefaultPickupTime();
-            updateFareEstimate();
+            setDefaultRideDate();
+            setTripType('one_way');
+            document.getElementById('disability-note-wrap')?.classList.add('hidden');
         } catch {
             showFeedback(feedback, 'error', 'Network error while creating booking. Please try again.');
         } finally {
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Confirm Booking Request';
+            submitBtn.textContent = 'Confirm Booking';
         }
     });
 }
 
 function setupTrackForm() {
     const form = document.getElementById('track-form');
-    const input = document.getElementById('booking_code_input');
+    const input = document.getElementById('booking_no_input');
     const result = document.getElementById('track-result');
     const submitBtn = document.getElementById('track-submit');
 
@@ -202,26 +256,25 @@ function setupTrackForm() {
             });
 
             if (!response.ok) {
-                showFeedback(result, 'error', `No booking found for code <strong>${escapeHtml(code)}</strong>.`);
+                showFeedback(result, 'error', `No booking found for <strong>${escapeHtml(code)}</strong>.`);
                 return;
             }
 
             const { data } = await response.json();
-            const pickupLabel = data.pickup_at ? new Date(data.pickup_at).toLocaleString() : 'Scheduled';
-            const driverHtml = data.driver
+            const driverHtml = data.driver_name
                 ? `<div class="mt-4 rounded-lg border border-border bg-background p-3">
                     <p class="text-xs font-medium text-muted-foreground">Assigned Driver</p>
-                    <p class="mt-1 font-semibold text-foreground">${escapeHtml(data.driver.name)}</p>
-                    <p class="text-xs text-muted-foreground">${escapeHtml(data.driver.vehicle_model || '')} ${escapeHtml(data.driver.vehicle_number || '')}</p>
+                    <p class="mt-1 font-semibold text-foreground">${escapeHtml(data.driver_name)}</p>
+                    <p class="text-xs text-muted-foreground">${escapeHtml(data.driver_phone || '')}</p>
                    </div>`
-                : `<p class="mt-4 text-xs text-muted-foreground">A driver will be assigned shortly before pickup.</p>`;
+                : `<p class="mt-4 text-xs text-muted-foreground">Driver details will be updated shortly before pickup.</p>`;
 
             result.className = 'mt-6 rounded-xl border border-border bg-muted/50 p-5 text-sm';
             result.innerHTML = `
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                     <div>
-                        <p class="text-xs text-muted-foreground">Booking Code</p>
-                        <p class="font-mono text-base font-bold text-foreground">${escapeHtml(data.booking_code)}</p>
+                        <p class="text-xs text-muted-foreground">Booking Number</p>
+                        <p class="font-mono text-base font-bold text-foreground">${escapeHtml(data.booking_no)}</p>
                     </div>
                     <span class="rounded-md bg-primary px-2.5 py-1 text-xs font-semibold capitalize text-primary-foreground">${escapeHtml(data.status)}</span>
                 </div>
@@ -232,22 +285,30 @@ function setupTrackForm() {
                     </div>
                     <div>
                         <p class="text-xs text-muted-foreground">Drop-off</p>
-                        <p class="font-medium text-foreground">${escapeHtml(data.dropoff_location)}</p>
+                        <p class="font-medium text-foreground">${escapeHtml(data.drop_location)}</p>
                     </div>
                     <div>
-                        <p class="text-xs text-muted-foreground">Pickup Time</p>
-                        <p class="font-medium text-foreground">${escapeHtml(pickupLabel)}</p>
+                        <p class="text-xs text-muted-foreground">Ride Date &amp; Time</p>
+                        <p class="font-medium text-foreground">${escapeHtml(data.ride_date || '')} ${escapeHtml(data.ride_time || '')}</p>
                     </div>
                     <div>
-                        <p class="text-xs text-muted-foreground">Vehicle / Estimated Fare</p>
-                        <p class="font-medium text-foreground">${escapeHtml(data.vehicle_type || 'Standard')} &bull; ${escapeHtml(formatCurrency(data.estimated_fare))}</p>
+                        <p class="text-xs text-muted-foreground">Car / Fare</p>
+                        <p class="font-medium text-foreground">${escapeHtml(data.vehicle_type || 'Standard')} &bull; ${escapeHtml(formatCurrency(data.fare))}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-muted-foreground">Trip Type</p>
+                        <p class="font-medium capitalize text-foreground">${escapeHtml((data.trip_type || '').replace('_', ' '))}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-muted-foreground">Payment</p>
+                        <p class="font-medium uppercase text-foreground">${escapeHtml(data.payment_method || 'cod')} (${escapeHtml(data.payment_status || 'pending')})</p>
                     </div>
                 </div>
                 ${driverHtml}
             `;
             result.classList.remove('hidden');
         } catch {
-            showFeedback(result, 'error', 'Unable to fetch booking status right now. Please try again.');
+            showFeedback(result, 'error', 'Unable to fetch booking status right now.');
         } finally {
             submitBtn.disabled = false;
             submitBtn.textContent = 'Track Ride';
@@ -256,9 +317,9 @@ function setupTrackForm() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    setDefaultPickupTime();
+    setDefaultRideDate();
     setupThemeToggle();
-    setupVehicleSelectors();
+    setupFormControls();
     setupBookingForm();
     setupTrackForm();
 });

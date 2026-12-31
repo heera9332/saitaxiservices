@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\TripType;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,50 +13,36 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'booking_code',
-    'customer_name',
-    'customer_phone',
-    'customer_email',
+    'booking_no',
+    'name',
+    'phone',
+    'email',
     'pickup_location',
-    'dropoff_location',
-    'pickup_at',
+    'drop_location',
+    'ride_date',
+    'ride_time',
+    'return_date',
+    'return_time',
+    'car_id',
+    'vehicle_type',
+    'driver_name',
+    'driver_phone',
     'trip_type',
-    'vehicle_type_id',
-    'driver_id',
-    'passengers',
+    'note',
+    'disability_status',
+    'disability_note',
     'distance_km',
-    'estimated_fare',
+    'duration_hours',
+    'total_distance',
+    'fare',
     'status',
-    'notes',
+    'payment_method',
+    'payment_status',
 ])]
 class Booking extends Model
 {
     /** @use HasFactory<BookingFactory> */
     use HasFactory;
-
-    /**
-     * Boot model events.
-     */
-    protected static function booted(): void
-    {
-        static::creating(function (Booking $booking): void {
-            if (empty($booking->booking_code)) {
-                $booking->booking_code = self::generateBookingCode();
-            }
-        });
-    }
-
-    /**
-     * Generate a unique human-readable booking reference.
-     */
-    public static function generateBookingCode(): string
-    {
-        do {
-            $code = 'SAI-'.Str::upper(Str::random(6));
-        } while (self::query()->where('booking_code', $code)->exists());
-
-        return $code;
-    }
 
     /**
      * Get the attributes that should be cast.
@@ -65,32 +52,41 @@ class Booking extends Model
     protected function casts(): array
     {
         return [
-            'pickup_at' => 'datetime',
+            'ride_date' => 'date:Y-m-d',
+            'return_date' => 'date:Y-m-d',
+            'distance_km' => 'decimal:2',
+            'duration_hours' => 'decimal:1',
+            'total_distance' => 'decimal:2',
+            'fare' => 'decimal:2',
             'trip_type' => TripType::class,
             'status' => BookingStatus::class,
-            'passengers' => 'integer',
-            'distance_km' => 'decimal:2',
-            'estimated_fare' => 'decimal:2',
+            'payment_method' => PaymentMethod::class,
         ];
     }
 
     /**
-     * Requested vehicle type.
-     *
-     * @return BelongsTo<VehicleType, $this>
+     * Generate a unique booking number when creating a booking.
      */
-    public function vehicleType(): BelongsTo
+    protected static function booted(): void
     {
-        return $this->belongsTo(VehicleType::class);
+        static::creating(function (Booking $booking): void {
+            if (empty($booking->booking_no)) {
+                do {
+                    $code = 'SAI-'.strtoupper(Str::random(6));
+                } while (static::query()->where('booking_no', $code)->exists());
+
+                $booking->booking_no = $code;
+            }
+        });
     }
 
     /**
-     * Assigned driver.
+     * Selected car record if linked.
      *
-     * @return BelongsTo<Driver, $this>
+     * @return BelongsTo<Car, $this>
      */
-    public function driver(): BelongsTo
+    public function car(): BelongsTo
     {
-        return $this->belongsTo(Driver::class);
+        return $this->belongsTo(Car::class);
     }
 }

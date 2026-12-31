@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreBookingRequest;
 use App\Http\Requests\UpdateBookingRequest;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
-use App\Models\VehicleType;
+use App\Models\Car;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -21,7 +22,7 @@ class BookingController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = Booking::query()->with(['vehicleType', 'driver'])->latest();
+        $query = Booking::query()->with('car')->latest();
 
         if ($request->filled('status')) {
             $query->where('status', $request->string('status')->toString());
@@ -30,11 +31,11 @@ class BookingController extends Controller
         if ($request->filled('search')) {
             $search = $request->string('search')->toString();
             $query->where(function ($builder) use ($search): void {
-                $builder->where('booking_code', 'like', "%{$search}%")
-                    ->orWhere('customer_name', 'like', "%{$search}%")
-                    ->orWhere('customer_phone', 'like', "%{$search}%")
+                $builder->where('booking_no', 'like', "%{$search}%")
+                    ->orWhere('name', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%")
                     ->orWhere('pickup_location', 'like', "%{$search}%")
-                    ->orWhere('dropoff_location', 'like', "%{$search}%");
+                    ->orWhere('drop_location', 'like', "%{$search}%");
             });
         }
 
@@ -47,17 +48,27 @@ class BookingController extends Controller
     public function store(StoreBookingRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $vehicleType = VehicleType::query()->findOrFail($validated['vehicle_type_id']);
-        $distanceKm = isset($validated['distance_km']) ? (float) $validated['distance_km'] : 15.0;
+        $car = isset($validated['car_id']) ? Car::query()->find($validated['car_id']) : null;
+        $tripType = (string) $validated['trip_type'];
+        $distanceKm = isset($validated['distance_km']) ? (float) $validated['distance_km'] : 0.0;
+        $durationHours = isset($validated['duration_hours']) ? (float) $validated['duration_hours'] : 0.0;
+
+        $estimate = $car
+            ? $car->estimateTrip($tripType, $distanceKm, $durationHours)
+            : ['total_distance' => $distanceKm, 'fare' => max(300.0, round($distanceKm * 16.0))];
 
         $booking = Booking::query()->create([
             ...$validated,
-            'distance_km' => $distanceKm,
-            'estimated_fare' => $vehicleType->estimateFare($distanceKm),
+            'car_id' => $car?->id,
+            'vehicle_type' => $validated['vehicle_type'] ?? $car?->car_name,
+            'total_distance' => $estimate['total_distance'] > 0 ? $estimate['total_distance'] : null,
+            'fare' => $estimate['fare'],
             'status' => BookingStatus::Confirmed,
+            'payment_method' => $validated['payment_method'] ?? PaymentMethod::Cod->value,
+            'payment_status' => 'pending',
         ]);
 
-        $booking->load(['vehicleType', 'driver']);
+        $booking->load('car');
 
         return (new BookingResource($booking))
             ->response()
@@ -69,7 +80,7 @@ class BookingController extends Controller
      */
     public function show(Booking $booking): BookingResource
     {
-        $booking->load(['vehicleType', 'driver']);
+        $booking->load('car');
 
         return new BookingResource($booking);
     }
@@ -79,14 +90,8 @@ class BookingController extends Controller
      */
     public function update(UpdateBookingRequest $request, Booking $booking): BookingResource
     {
-        $validated = $request->validated();
-
-        if (array_key_exists('driver_id', $validated) && $validated['driver_id'] !== null && ! isset($validated['status'])) {
-            $validated['status'] = BookingStatus::Assigned->value;
-        }
-
-        $booking->update($validated);
-        $booking->load(['vehicleType', 'driver']);
+        $booking->update($request->validated());
+        $booking->load('car');
 
         return new BookingResource($booking);
     }
