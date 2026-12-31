@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentMethod;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreBookingRequest;
+use App\Http\Requests\StorePublicBookingRequest;
 use App\Http\Resources\BookingResource;
 use App\Http\Resources\CarResource;
 use App\Http\Resources\PostResource;
@@ -41,34 +41,21 @@ class PublicController extends Controller
     /**
      * Create a new taxi booking from the public website using bosstaxitravels fare calculation.
      */
-    public function storeBooking(StoreBookingRequest $request): JsonResponse
+    public function storeBooking(StorePublicBookingRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $car = isset($validated['car_id']) ? Car::query()->find($validated['car_id']) : null;
-
-        $tripType = (string) $validated['trip_type'];
-        $distanceKm = isset($validated['distance_km']) ? (float) $validated['distance_km'] : 0.0;
-        $durationHours = isset($validated['duration_hours']) ? (float) $validated['duration_hours'] : 0.0;
-
-        if ($car) {
-            $estimate = $car->estimateTrip($tripType, $distanceKm, $durationHours);
-            $totalDistance = $estimate['total_distance'];
-            $fare = $estimate['fare'];
-        } else {
-            $totalDistance = $tripType === 'round_trip' ? $distanceKm * 2 : $distanceKm;
-            $fare = $tripType === 'local'
-                ? max(300.0, round(($durationHours > 0 ? $durationHours : 1) * 250.0))
-                : max(300.0, round($totalDistance * ($tripType === 'round_trip' ? 12.0 : 16.0)));
-        }
+        $car = Car::query()->active()->findOrFail($validated['car_id']);
+        $distanceKm = (float) ($validated['distance_km'] ?? 0);
+        $durationHours = (float) ($validated['duration_hours'] ?? 0);
+        $estimate = $car->estimateTrip($validated['trip_type'], $distanceKm, $durationHours);
 
         $booking = Booking::query()->create([
             ...$validated,
-            'car_id' => $car?->id,
-            'vehicle_type' => $validated['vehicle_type'] ?? $car?->car_name,
+            'vehicle_type' => $car->car_name,
             'distance_km' => $distanceKm > 0 ? $distanceKm : null,
             'duration_hours' => $durationHours > 0 ? $durationHours : null,
-            'total_distance' => $totalDistance > 0 ? $totalDistance : null,
-            'fare' => $fare,
+            'total_distance' => $estimate['total_distance'] ?: null,
+            'fare' => $estimate['fare'],
             'status' => BookingStatus::Pending,
             'payment_method' => $validated['payment_method'] ?? PaymentMethod::Cod->value,
             'payment_status' => 'pending',

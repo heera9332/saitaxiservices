@@ -17,13 +17,31 @@ function escapeHtml(value) {
         .replace(/'/g, '&#39;');
 }
 
-function setDefaultRideDate() {
-    const input = document.getElementById('ride_date');
-    if (input && !input.value) {
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        input.value = tomorrow.toISOString().slice(0, 10);
+function indiaTime() {
+    return new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Asia/Kolkata',
+        dateStyle: 'short',
+        timeStyle: 'short',
+    })
+        .format(new Date())
+        .replace(' ', 'T');
+}
+
+function setupSchedule() {
+    const pickup = document.getElementById('pickup_at');
+    const returnAt = document.getElementById('return_at');
+    pickup.min = indiaTime();
+
+    function syncReturn() {
+        returnAt.min = pickup.value || pickup.min;
+        returnAt.setCustomValidity(
+            returnAt.value && returnAt.value <= pickup.value ? 'Return must be after pickup.' : '',
+        );
     }
+
+    pickup.addEventListener('input', syncReturn);
+    returnAt.addEventListener('input', syncReturn);
+    syncReturn();
 }
 
 function setupThemeToggle() {
@@ -54,6 +72,12 @@ function updateFareEstimate() {
     if (!option?.value) {
         fareEl.textContent = formatCurrency(0);
         breakdownEl.textContent = 'Select a car to estimate fare';
+        return;
+    }
+
+    if (tripType !== 'local' && !distance) {
+        fareEl.textContent = '—';
+        breakdownEl.textContent = 'Enter the one-way distance to calculate your fare.';
         return;
     }
 
@@ -90,18 +114,17 @@ function setTripType(tripType) {
 
     document.querySelectorAll('[data-trip-tab]').forEach((tab) => {
         const active = tab.getAttribute('data-trip-tab') === tripType;
-        tab.classList.toggle('bg-primary', active);
-        tab.classList.toggle('text-primary-foreground', active);
-        tab.classList.toggle('text-muted-foreground', !active);
+        tab.setAttribute('aria-pressed', String(active));
     });
 
-    const isRoundTrip = tripType === 'round_trip';
-    const isLocal = tripType === 'local';
-
-    document.getElementById('return-date-wrap')?.classList.toggle('hidden', !isRoundTrip);
-    document.getElementById('return-time-wrap')?.classList.toggle('hidden', !isRoundTrip);
-    document.getElementById('distance-wrap')?.classList.toggle('hidden', isLocal);
-    document.getElementById('duration-wrap')?.classList.toggle('hidden', !isLocal);
+    for (const [wrapper, input, visible] of [
+        ['return-wrap', 'return_at', tripType === 'round_trip'],
+        ['distance-wrap', 'distance_km', tripType !== 'local'],
+        ['duration-wrap', 'duration_hours', tripType === 'local'],
+    ]) {
+        document.getElementById(wrapper).classList.toggle('hidden', !visible);
+        document.getElementById(input).disabled = !visible;
+    }
 
     updateFareEstimate();
 }
@@ -140,7 +163,12 @@ function setupFormControls() {
 function showFeedback(el, type, html) {
     el.className = 'rounded-lg border p-3.5 text-sm';
     if (type === 'success') {
-        el.classList.add('border-emerald-500/30', 'bg-emerald-500/10', 'text-emerald-800', 'dark:text-emerald-200');
+        el.classList.add(
+            'border-emerald-500/30',
+            'bg-emerald-500/10',
+            'text-emerald-800',
+            'dark:text-emerald-200',
+        );
     } else {
         el.classList.add('border-destructive/30', 'bg-destructive/10', 'text-destructive');
     }
@@ -157,14 +185,74 @@ function setupBookingForm() {
         return;
     }
 
+    const review = document.getElementById('trip-review');
+    const details = document.getElementById('trip-details');
+    const title = document.getElementById('booking-title');
+    const edit = document.getElementById('edit-trip');
+
+    function showReview(visible) {
+        details.classList.toggle('hidden', visible);
+        review.classList.toggle('hidden', !visible);
+        review.disabled = !visible;
+        title.textContent = visible ? 'Review & Confirm Booking' : 'Book Your Ride';
+        document.getElementById('booking-step').textContent = visible ? 'Step 2 of 2' : 'Step 1 of 2';
+        submitBtn.textContent = visible ? 'Confirm Booking' : 'Review Booking →';
+        title.focus();
+        if (visible) updateFareEstimate();
+    }
+
+    edit.addEventListener('click', () => {
+        feedback.classList.add('hidden');
+        showReview(false);
+    });
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         feedback.classList.add('hidden');
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Submitting...';
-
+        if (submitBtn.disabled) return;
         const fd = new FormData(form);
-        const tripType = String(fd.get('trip_type') || 'one_way');
+        const tripType = fd.get('trip_type');
+        const pickup = fd.get('pickup_at');
+        const returnAt = fd.get('return_at');
+        if (pickup <= indiaTime()) {
+            showReview(false);
+            showFeedback(feedback, 'error', 'Choose a future pickup time.');
+            return;
+        }
+
+        if (review.disabled) {
+            if (!document.getElementById('car_id').value) {
+                showFeedback(feedback, 'error', 'No cars are currently available online. Please call to book.');
+                return;
+            }
+            const format = (value) =>
+                new Date(value + '+05:30').toLocaleString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                }) + ' IST';
+            const trip = form.querySelector('[aria-pressed="true"]').textContent.trim();
+            const extra = returnAt
+                ? ' · Return ' + format(returnAt)
+                : tripType === 'local'
+                  ? ' · ' + fd.get('duration_hours') + ' hours'
+                  : '';
+            document.getElementById('review-route').textContent =
+                fd.get('pickup_location') + ' → ' + fd.get('drop_location');
+            document.getElementById('review-schedule').textContent = trip + ' · ' + format(pickup) + extra;
+            document.getElementById('review-contact').textContent = [
+                fd.get('name'),
+                fd.get('phone'),
+                fd.get('email'),
+            ].join(' · ');
+            showReview(true);
+            return;
+        }
+        submitBtn.disabled = true;
+        review.disabled = true;
+        submitBtn.textContent = 'Submitting…';
+        const [rideDate, rideTime] = pickup.split('T');
+        const [returnDate, returnTime] = returnAt ? returnAt.split('T') : [null, null];
 
         const payload = {
             name: String(fd.get('name') || '').trim(),
@@ -172,22 +260,23 @@ function setupBookingForm() {
             email: String(fd.get('email') || '').trim() || null,
             pickup_location: String(fd.get('pickup_location') || '').trim(),
             drop_location: String(fd.get('drop_location') || '').trim(),
-            ride_date: String(fd.get('ride_date') || ''),
-            ride_time: String(fd.get('ride_time') || '') || null,
-            return_date: tripType === 'round_trip' ? String(fd.get('return_date') || '') || null : null,
-            return_time: tripType === 'round_trip' ? String(fd.get('return_time') || '') || null : null,
+            ride_date: rideDate,
+            ride_time: rideTime,
+            return_date: returnDate,
+            return_time: returnTime,
             car_id: fd.get('car_id') ? Number(fd.get('car_id')) : null,
             trip_type: tripType,
-            distance_km: !tripType.includes('local') && fd.get('distance_km') ? Number(fd.get('distance_km')) : null,
-            duration_hours: tripType === 'local' && fd.get('duration_hours') ? Number(fd.get('duration_hours')) : null,
+            distance_km: tripType !== 'local' && fd.get('distance_km') ? Number(fd.get('distance_km')) : null,
+            duration_hours:
+                tripType === 'local' && fd.get('duration_hours') ? Number(fd.get('duration_hours')) : null,
             disability_status: String(fd.get('disability_status') || 'No'),
-            disability_note: String(fd.get('disability_note') || '').trim() || null,
+            disability_note: fd.get('disability_status') === 'Yes' ? fd.get('disability_note') : null,
             payment_method: String(fd.get('payment_method') || 'cod'),
             note: String(fd.get('note') || '').trim() || null,
         };
 
         try {
-            const response = await fetch('/api/public/bookings', {
+            const response = await fetch(form.action, {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
@@ -200,7 +289,11 @@ function setupBookingForm() {
 
             if (!response.ok) {
                 const errors = json?.errors ? Object.values(json.errors).flat().join(' ') : null;
-                showFeedback(feedback, 'error', escapeHtml(errors || json?.message || 'Unable to submit booking.'));
+                showFeedback(
+                    feedback,
+                    'error',
+                    escapeHtml(errors || json?.message || 'Unable to submit booking.'),
+                );
                 return;
             }
 
@@ -217,14 +310,19 @@ function setupBookingForm() {
             }
 
             form.reset();
-            setDefaultRideDate();
-            setTripType('one_way');
+            showReview(false);
+            setTripType('round_trip');
+            document.getElementById('return_at').dispatchEvent(new Event('input'));
+            feedback.scrollIntoView({ block: 'center' });
             document.getElementById('disability-note-wrap')?.classList.add('hidden');
         } catch {
             showFeedback(feedback, 'error', 'Network error while creating booking. Please try again.');
         } finally {
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Confirm Booking';
+            if (!review.classList.contains('hidden')) {
+                review.disabled = false;
+                submitBtn.textContent = 'Confirm Booking';
+            }
         }
     });
 }
@@ -317,7 +415,8 @@ function setupTrackForm() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    setDefaultRideDate();
+    setupSchedule();
+    setTripType('round_trip');
     setupThemeToggle();
     setupFormControls();
     setupBookingForm();

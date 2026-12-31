@@ -46,7 +46,7 @@ class TaxiWorkflowTest extends TestCase
 
     public function test_public_booking_tracks_dispatcher_assignment_and_server_calculated_fare(): void
     {
-        $car = Car::factory()->create(['base_fare' => 100, 'price_per_km_one_way' => 22]);
+        $car = Car::factory()->create(['status' => true, 'base_fare' => 100, 'price_per_km_one_way' => 22]);
         $dispatcher = User::factory()->create(['role' => UserRole::Dispatcher]);
 
         $booking = $this->postJson(route('api.public.bookings.store'), [
@@ -54,7 +54,7 @@ class TaxiWorkflowTest extends TestCase
             'phone' => '9876543210',
             'pickup_location' => 'Station',
             'drop_location' => 'Airport',
-            'ride_date' => now()->addDay()->toDateString(),
+            'ride_date' => now('Asia/Kolkata')->addDay()->toDateString(),
             'trip_type' => 'one_way',
             'car_id' => $car->id,
             'payment_method' => 'cod',
@@ -70,5 +70,57 @@ class TaxiWorkflowTest extends TestCase
         $this->getJson(route('api.public.bookings.track', $booking['booking_no']))
             ->assertOk()->assertJsonPath('data.driver_name', 'Dev')
             ->assertJsonMissingPath('data.phone');
+    }
+
+    public function test_round_trip_returns_422_for_early_return_and_bills_both_legs_on_success(): void
+    {
+        $car = Car::factory()->create(['status' => true, 'base_fare' => 100, 'price_per_km' => 12]);
+        $day = now('Asia/Kolkata')->addDay()->toDateString();
+        $trip = [
+            'name' => 'Mira', 'phone' => '9876543210', 'email' => 'mira@example.com',
+            'pickup_location' => 'Mathura', 'drop_location' => 'Agra',
+            'trip_type' => 'round_trip', 'car_id' => $car->id, 'distance_km' => 50,
+            'ride_date' => $day, 'ride_time' => '08:00', 'return_date' => $day,
+        ];
+
+        $this->postJson(route('api.public.bookings.store'), $trip + ['return_time' => '07:30'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['return_time']);
+        $this->assertDatabaseCount('bookings', 0);
+
+        $this->postJson(route('api.public.bookings.store'), $trip + ['return_time' => '18:30'])
+            ->assertCreated()->assertJsonPath('data.fare', 1200);
+        $this->assertDatabaseHas('bookings', ['car_id' => $car->id, 'total_distance' => 100, 'fare' => 1200]);
+    }
+
+    public function test_local_booking_returns_422_without_hours_and_discards_unrelated_trip_fields(): void
+    {
+        $car = Car::factory()->create(['status' => true, 'price_per_hour' => 250, 'base_fare' => 300]);
+        $trip = [
+            'name' => 'Mira', 'phone' => '9876543210', 'email' => 'mira@example.com',
+            'pickup_location' => 'Station', 'drop_location' => 'Hotel',
+            'ride_date' => now('Asia/Kolkata')->addDay()->toDateString(), 'ride_time' => '09:00',
+            'trip_type' => 'local', 'car_id' => $car->id, 'distance_km' => 100,
+            'disability_status' => 'No', 'disability_note' => 'Discard this',
+        ];
+
+        $this->postJson(route('api.public.bookings.store'), $trip)
+            ->assertUnprocessable()->assertJsonValidationErrors(['duration_hours']);
+
+        $this->postJson(route('api.public.bookings.store'), $trip + ['duration_hours' => 4.5])
+            ->assertCreated()->assertJsonPath('data.fare', 1125);
+        $this->assertDatabaseHas('bookings', ['duration_hours' => 4.5, 'distance_km' => null, 'disability_note' => null]);
+    }
+
+    public function test_public_booking_returns_422_for_past_pickup_and_inactive_car(): void
+    {
+        $car = Car::factory()->create(['status' => false]);
+        $this->postJson(route('api.public.bookings.store'), [
+            'name' => 'Mira', 'phone' => '9876543210', 'email' => 'mira@example.com',
+            'pickup_location' => 'Station', 'drop_location' => 'Hotel',
+            'ride_date' => now('Asia/Kolkata')->subDay()->toDateString(), 'ride_time' => '09:00',
+            'trip_type' => 'one_way', 'car_id' => $car->id, 'distance_km' => 25,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['ride_date', 'car_id']);
+
+        $this->assertDatabaseCount('bookings', 0);
     }
 }
