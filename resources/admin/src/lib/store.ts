@@ -42,3 +42,17 @@ export const useAdminStore = create<AdminState>((set) => ({
         set({ token, number: 1, search: '' });
     },
 }));
+
+interface SidebarState {
+    collapsed: boolean;
+    mobile: boolean;
+    toggle: () => void;
+    setMobile: (mobile: boolean) => void;
+}
+
+export const useSidebar = create<SidebarState>((set) => ({
+    collapsed: false,
+    mobile: false,
+    toggle: () => set((state) => ({ collapsed: !state.collapsed })),
+    setMobile: (mobile) => set({ mobile }),
+}));
