@@ -11,10 +11,13 @@ use App\Http\Controllers\Api\Admin\ThemeSettingsController;
 use App\Http\Controllers\Api\Admin\TourManagementController;
 use App\Http\Controllers\Api\Admin\TourPackageController;
 use App\Http\Controllers\Api\Admin\UserController;
+use App\Http\Controllers\Api\PasswordController;
 use App\Http\Controllers\Api\PublicController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('public')->name('api.public.')->group(function (): void {
+    Route::post('/forgot-password', [PasswordController::class, 'forgot'])->middleware('throttle:5,1')->name('password.email');
+    Route::post('/reset-password', [PasswordController::class, 'reset'])->middleware('throttle:10,1')->name('password.update');
     Route::get('/config', [PublicController::class, 'config'])->name('config');
     Route::post('/bookings', [PublicController::class, 'storeBooking'])->name('bookings.store');
     Route::get('/bookings/{bookingNo}', [PublicController::class, 'trackBooking'])->name('bookings.track');

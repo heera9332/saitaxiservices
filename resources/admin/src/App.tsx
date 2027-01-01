@@ -1,5 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useLocation } from 'react-router-dom';
+import { PasswordRecovery } from '@/components/password-recovery';
 import { useAdminStore } from '@/lib/store';
 import { CarTaxiFront } from 'lucide-react';
 import type { User } from '@/types';
@@ -47,6 +49,14 @@ function AdminPanelSkeleton() {
 }
 
 export function App({ appName }: { appName: string }) {
+    const location = useLocation();
+    if (location.pathname === '/forgot-password' || location.pathname === '/reset-password') {
+        return <PasswordRecovery key={location.key} appName={appName} />;
+    }
+    return <StaffPanel appName={appName} />;
+}
+
+function StaffPanel({ appName }: { appName: string }) {
     const client = useQueryClient();
     const token = useAdminStore((state) => state.token);
     const setSession = useAdminStore((state) => state.setSession);
@@ -101,6 +111,9 @@ export function App({ appName }: { appName: string }) {
                         Password
                         <input required name="password" type="password" autoComplete="current-password" />
                     </label>
+                    <Link to="/forgot-password" className="justify-self-end text-sm underline underline-offset-4">
+                        Forgot password?
+                    </Link>
                     {error && (
                         <p role="alert" className="text-destructive">
                             {error}
