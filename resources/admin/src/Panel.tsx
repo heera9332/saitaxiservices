@@ -5,6 +5,11 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { ChevronRight, RefreshCw, CalendarDays, CarFront, IndianRupee, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { RowActions } from '@/components/row-actions';
+import { StatusBadge } from '@/components/status-badge';
+import { BookingDialog, type BookingEdit } from '@/components/booking-dialog';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Card } from '@/components/ui/card';
 import { apiRequest } from '@/lib/api';
 import { Appearance, type Themes } from '@/Appearance';
@@ -40,6 +45,8 @@ export function AdminRoutes(props: PanelProps) {
 }
 
 function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
+    const [edit, setEdit] = useState<BookingEdit | null>(null);
+    const [enquiry, setEnquiry] = useState<TourEnquiry | null>(null);
     const [search, setSearch] = useState('');
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: page === 'Overview' ? 6 : 20 });
     const params =
@@ -124,60 +131,36 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
         {
             header: 'Fare / payment',
             cell: ({ row: { original: booking } }) => (
-                <div>
+                <div className="flex flex-col items-start gap-1">
                     {money.format(booking.fare)}
-                    <p className="capitalize text-muted-foreground">{booking.payment_status ?? 'unknown'}</p>
+                    <StatusBadge status={booking.payment_status} />
                 </div>
             ),
         },
+        { header: 'Status', cell: ({ row }) => <StatusBadge status={row.original.status} /> },
+        { header: 'Driver', cell: ({ row }) => row.original.driver_name || 'Unassigned' },
         {
-            header: 'Status / driver',
-            cell: ({ row: { original: booking } }) => {
-                const path = 'bookings/' + booking.id;
-                return (
-                    <div className="grid gap-2">
-                        <select
-                            aria-label="Ride status"
-                            value={booking.status}
-                            onChange={(e) => write(path, { status: e.target.value })}
-                        >
-                            {['pending', 'confirmed', 'completed', 'cancelled'].map((status) => (
-                                <option key={status}>{status}</option>
-                            ))}
-                        </select>
-                        <details>
-                            <summary className="cursor-pointer">{booking.driver_name || 'Assign driver'}</summary>
-                            <form
-                                key={JSON.stringify([booking.driver_name, booking.driver_phone])}
-                                className="mt-2 grid gap-2"
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    write(path, Object.fromEntries(new FormData(e.currentTarget)));
-                                }}
-                            >
-                                <label>
-                                    Driver name
-                                    <input
-                                        name="driver_name"
-                                        maxLength={120}
-                                        defaultValue={booking.driver_name ?? ''}
-                                    />
-                                </label>
-                                <label>
-                                    Driver phone
-                                    <input
-                                        type="tel"
-                                        name="driver_phone"
-                                        maxLength={30}
-                                        defaultValue={booking.driver_phone ?? ''}
-                                    />
-                                </label>
-                                <Button>Save driver</Button>
-                            </form>
-                        </details>
-                    </div>
-                );
-            },
+            header: 'Actions',
+            cell: ({ row: { original: booking } }) => (
+                <RowActions label={booking.booking_no}>
+                    <DropdownMenuItem
+                        onSelect={() => {
+                            mutation.reset();
+                            setEdit({ booking, field: 'status' });
+                        }}
+                    >
+                        Change status
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                        onSelect={() => {
+                            mutation.reset();
+                            setEdit({ booking, field: 'driver' });
+                        }}
+                    >
+                        {booking.driver_name ? 'Edit driver' : 'Assign driver'}
+                    </DropdownMenuItem>
+                </RowActions>
+            ),
         },
     ];
     const bookingTable = bookingResult && (
@@ -292,7 +275,20 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                             </div>
                                         ),
                                     },
-                                    { header: 'Status', accessorKey: 'booking_status' },
+                                    {
+                                        header: 'Status',
+                                        cell: ({ row }) => <StatusBadge status={row.original.booking_status} />,
+                                    },
+                                    {
+                                        header: 'Actions',
+                                        cell: ({ row }) => (
+                                            <RowActions label={row.original.client_name}>
+                                                <DropdownMenuItem onSelect={() => setEnquiry(row.original)}>
+                                                    View details
+                                                </DropdownMenuItem>
+                                            </RowActions>
+                                        ),
+                                    },
                                 ]}
                             />
                         )}
@@ -364,22 +360,25 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                             },
                                             {
                                                 header: 'Status',
-                                                cell: ({ row }) => (row.original.status ? 'Active' : 'Inactive'),
+                                                cell: ({ row }) => (
+                                                    <StatusBadge status={row.original.status ? 'Active' : 'Inactive'} />
+                                                ),
                                             },
                                             {
-                                                header: 'Action',
+                                                header: 'Actions',
                                                 cell: ({ row: { original: car } }) => (
-                                                    <Button
-                                                        variant="outline"
-                                                        onClick={() =>
-                                                            write('cars/' + car.id, {
-                                                                car_name: car.car_name,
-                                                                status: !car.status,
-                                                            })
-                                                        }
-                                                    >
-                                                        {car.status ? 'Deactivate' : 'Activate'}
-                                                    </Button>
+                                                    <RowActions label={car.car_name}>
+                                                        <DropdownMenuItem
+                                                            onSelect={() =>
+                                                                void write('cars/' + car.id, {
+                                                                    car_name: car.car_name,
+                                                                    status: !car.status,
+                                                                })
+                                                            }
+                                                        >
+                                                            {car.status ? 'Deactivate' : 'Activate'}
+                                                        </DropdownMenuItem>
+                                                    </RowActions>
                                                 ),
                                             },
                                         ]}
@@ -389,6 +388,42 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                         )}
                         {page === 'Appearance' && themes.data && <Appearance themes={themes.data} />}
                     </fieldset>
+                    {edit && (
+                        <BookingDialog
+                            {...edit}
+                            pending={mutation.isPending}
+                            error={mutation.error?.message}
+                            onSave={(changes) => write('bookings/' + edit.booking.id, changes)}
+                            onClose={() => {
+                                setEdit(null);
+                                mutation.reset();
+                            }}
+                        />
+                    )}
+                    {enquiry && (
+                        <Dialog
+                            open
+                            onOpenChange={(open) => {
+                                if (!open) setEnquiry(null);
+                            }}
+                        >
+                            <DialogContent>
+                                <DialogHeader>
+                                    <DialogTitle>{enquiry.client_name}</DialogTitle>
+                                    <DialogDescription>
+                                        Tour enquiry · {enquiry.trip_start_date || 'Date pending'}
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <div>
+                                    <StatusBadge status={enquiry.booking_status} />
+                                </div>
+                                <p>{enquiry.contact_number || 'No contact number'}</p>
+                                <p className="max-h-[50vh] overflow-y-auto whitespace-pre-wrap wrap-anywhere">
+                                    {enquiry.package_details || 'No package details'}
+                                </p>
+                            </DialogContent>
+                        </Dialog>
+                    )}
                 </div>{' '}
             </main>
         </div>

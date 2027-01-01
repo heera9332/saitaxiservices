@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAdminStore } from '@/lib/store';
 import { CarTaxiFront } from 'lucide-react';
-import { AdminRoutes } from '@/Panel';
 import type { User } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { apiRequest } from '@/lib/api';
+
+const AdminRoutes = lazy(async () => ({ default: (await import('@/Panel')).AdminRoutes }));
+
 export function App({ appName }: { appName: string }) {
     const client = useQueryClient();
     const token = useAdminStore((state) => state.token);
@@ -34,7 +36,11 @@ export function App({ appName }: { appName: string }) {
     const checking = login.isPending || (!!token && profile.isFetching);
     const error = loginError || profile.error?.message;
     if (token && profile.data) {
-        return <AdminRoutes appName={appName} user={profile.data.user} logout={() => setSession(null)} />;
+        return (
+            <Suspense fallback={<p role="status" className="p-6">Loading admin panel…</p>}>
+                <AdminRoutes appName={appName} user={profile.data.user} logout={() => setSession(null)} />
+            </Suspense>
+        );
     }
     return (
         <main className="grid min-h-dvh place-items-center bg-muted p-5">

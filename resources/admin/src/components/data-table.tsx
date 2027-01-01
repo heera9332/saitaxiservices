@@ -1,3 +1,4 @@
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import {
     flexRender,
     getCoreRowModel,
@@ -108,14 +109,21 @@ export function DataTable<T extends { id: number }>({
                 </span>
                 <label className="flex items-center gap-2">
                     Rows
-                    <select
-                        value={pagination.pageSize}
-                        onChange={(event) => onPaginationChange({ pageIndex: 0, pageSize: Number(event.target.value) })}
+                    <Select
+                        value={String(pagination.pageSize)}
+                        onValueChange={(value) => onPaginationChange({ pageIndex: 0, pageSize: Number(value) })}
                     >
-                        {[6, 10, 20, 50, 100].map((size) => (
-                            <option key={size}>{size}</option>
-                        ))}
-                    </select>
+                        <SelectTrigger size="sm" aria-label="Rows per page">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {[6, 10, 20, 50, 100].map((size) => (
+                                <SelectItem key={size} value={String(size)}>
+                                    {size}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </label>
                 <div className="flex items-center gap-2">
                     <Button

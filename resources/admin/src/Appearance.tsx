@@ -1,3 +1,4 @@
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -66,19 +67,33 @@ export function Appearance({ themes }: { themes: Themes }) {
                 <div className="flex gap-4">
                     <label>
                         Default mode
-                        <select value={theme.mode} onChange={(e) => edit({ mode: e.target.value as ThemeMode })}>
-                            {['light', 'dark', 'system'].map((mode) => (
-                                <option key={mode}>{mode}</option>
-                            ))}
-                        </select>
+                        <Select value={theme.mode} onValueChange={(mode) => edit({ mode: mode as ThemeMode })}>
+                            <SelectTrigger aria-label="Default mode" className="w-full capitalize">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {['light', 'dark', 'system'].map((mode) => (
+                                    <SelectItem key={mode} value={mode} className="capitalize">
+                                        {mode}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </label>
                     <label>
                         Corner radius
-                        <select value={theme.radius} onChange={(e) => edit({ radius: e.target.value })}>
-                            {RADIUS_OPTIONS.map((item) => (
-                                <option key={item.value}>{item.value}</option>
-                            ))}
-                        </select>
+                        <Select value={theme.radius} onValueChange={(radius) => edit({ radius })}>
+                            <SelectTrigger aria-label="Corner radius" className="w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {RADIUS_OPTIONS.map((item) => (
+                                    <SelectItem key={item.value} value={item.value}>
+                                        {item.value}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </label>
                 </div>
                 <div className="flex items-center gap-2">
