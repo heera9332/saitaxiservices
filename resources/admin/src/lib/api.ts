@@ -15,7 +15,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     const token = useAdminStore.getState().token;
     const headers: Record<string, string> = {
         Accept: 'application/json',
-        'Content-Type': 'application/json',
+        ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(options.headers as Record<string, string> | undefined),
     };
 
@@ -36,12 +36,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     const data = text ? JSON.parse(text) : null;
 
     if (!response.ok) {
-        if (
-            response.status === 401 &&
-            token &&
-            token === useAdminStore.getState().token &&
-            path !== '/admin/login'
-        ) {
+        if (response.status === 401 && token && token === useAdminStore.getState().token && path !== '/admin/login') {
             useAdminStore.getState().setSession(null);
         }
         throw new ApiError(

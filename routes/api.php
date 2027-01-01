@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\BookingController;
 use App\Http\Controllers\Api\Admin\CarController;
 use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\MediaController;
 use App\Http\Controllers\Api\Admin\PostController;
 use App\Http\Controllers\Api\Admin\ThemeSettingsController;
 use App\Http\Controllers\Api\Admin\TourManagementController;
@@ -27,6 +28,7 @@ Route::prefix('admin')->name('api.admin.')->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         Route::apiResource('bookings', BookingController::class);
+        Route::apiResource('media', MediaController::class)->parameters(['media' => 'media']);
         Route::apiResource('cars', CarController::class);
         Route::apiResource('tour-packages', TourPackageController::class);
         Route::apiResource('tour-management', TourManagementController::class);

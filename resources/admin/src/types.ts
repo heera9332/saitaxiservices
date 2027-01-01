@@ -28,6 +28,7 @@ export interface User {
 export interface Car {
     id: number;
     car_name: string;
+    car_image: string | null;
     passengers: number;
     one_way_rate: number;
     round_trip_rate: number;

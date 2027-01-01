@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import {
     flexRender,
@@ -16,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 export type Listing<T> = { data: T[]; meta: { total: number } };
 
 type DataTableProps<T> = {
+    renderTile?: (item: T) => ReactNode;
     label: string;
     placeholder: string;
     columns: ColumnDef<T>[];
@@ -28,6 +30,7 @@ type DataTableProps<T> = {
 };
 
 export function DataTable<T extends { id: number }>({
+    renderTile,
     label,
     placeholder,
     columns,
@@ -69,49 +72,67 @@ export function DataTable<T extends { id: number }>({
                     </Button>
                 )}
             </div>
-            <Table aria-label={label} aria-busy={loading}>
-                <TableHeader className="bg-muted/50">
-                    {table.getHeaderGroups().map((group) => (
-                        <TableRow key={group.id}>
-                            {group.headers.map((header) => (
-                                <TableHead key={header.id} className="px-4">
-                                    {flexRender(header.column.columnDef.header, header.getContext())}
-                                </TableHead>
-                            ))}
-                        </TableRow>
-                    ))}
-                </TableHeader>
-                <TableBody>
+            {renderTile && (loading || rows.length > 0) ? (
+                <div
+                    aria-busy={loading}
+                    aria-label={label}
+                    className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+                >
                     {loading
-                        ? Array.from({ length: Math.min(6, pagination.pageSize) }, (_, index) => (
-                              <TableRow key={index} aria-hidden="true">
-                                  {table.getVisibleLeafColumns().map((column) => (
-                                      <TableCell key={column.id} className="px-4 py-5">
-                                          <Skeleton className="h-4 w-full max-w-32 motion-reduce:animate-none" />
-                                      </TableCell>
-                                  ))}
-                              </TableRow>
+                        ? Array.from({ length: Math.min(10, pagination.pageSize) }, (_, index) => (
+                              <Skeleton key={index} className="aspect-square motion-reduce:animate-none" />
                           ))
                         : table.getRowModel().rows.map((row) => (
-                              <TableRow key={row.id}>
-                                  {row.getVisibleCells().map((cell) => (
-                                      <TableCell key={cell.id} className="px-4 py-3">
-                                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                      </TableCell>
-                                  ))}
-                              </TableRow>
+                              <div key={row.id} className="min-w-0">
+                                  {renderTile(row.original)}
+                              </div>
                           ))}
-                    {!loading && !rows.length && (
-                        <TableRow>
-                            <TableCell colSpan={columns.length} className="h-28 text-center text-muted-foreground">
-                                {result
-                                    ? `No ${search.trim() ? 'matching ' : ''}${label} found.`
-                                    : `Could not load ${label}.`}
-                            </TableCell>
-                        </TableRow>
-                    )}
-                </TableBody>
-            </Table>
+                </div>
+            ) : (
+                <Table aria-label={label} aria-busy={loading}>
+                    <TableHeader className="bg-muted/50">
+                        {table.getHeaderGroups().map((group) => (
+                            <TableRow key={group.id}>
+                                {group.headers.map((header) => (
+                                    <TableHead key={header.id} className="px-4">
+                                        {flexRender(header.column.columnDef.header, header.getContext())}
+                                    </TableHead>
+                                ))}
+                            </TableRow>
+                        ))}
+                    </TableHeader>
+                    <TableBody>
+                        {loading
+                            ? Array.from({ length: Math.min(6, pagination.pageSize) }, (_, index) => (
+                                  <TableRow key={index} aria-hidden="true">
+                                      {table.getVisibleLeafColumns().map((column) => (
+                                          <TableCell key={column.id} className="px-4 py-5">
+                                              <Skeleton className="h-4 w-full max-w-32 motion-reduce:animate-none" />
+                                          </TableCell>
+                                      ))}
+                                  </TableRow>
+                              ))
+                            : table.getRowModel().rows.map((row) => (
+                                  <TableRow key={row.id}>
+                                      {row.getVisibleCells().map((cell) => (
+                                          <TableCell key={cell.id} className="px-4 py-3">
+                                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                          </TableCell>
+                                      ))}
+                                  </TableRow>
+                              ))}
+                        {!loading && !rows.length && (
+                            <TableRow>
+                                <TableCell colSpan={columns.length} className="h-28 text-center text-muted-foreground">
+                                    {result
+                                        ? `No ${search.trim() ? 'matching ' : ''}${label} found.`
+                                        : `Could not load ${label}.`}
+                                </TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                </Table>
+            )}
             <div className="flex flex-wrap items-center gap-3 border-t p-4 text-sm">
                 <span className="mr-auto tabular-nums text-muted-foreground" aria-live="polite">
                     {loading

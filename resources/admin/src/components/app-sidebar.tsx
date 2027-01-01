@@ -7,6 +7,7 @@ import {
     CalendarDays,
     Users,
     Palette,
+    Images,
     LogOut,
     PanelLeft,
     ChevronRight,
@@ -25,6 +26,7 @@ export const sections = [
     { page: 'Bookings', path: '/bookings', Icon: CalendarDays },
     { page: 'Tour enquiries', path: '/tour-management', Icon: Users },
     { page: 'Cars', path: '/cars', Icon: CarFront },
+    { page: 'Media library', path: '/media', Icon: Images },
     { page: 'Appearance', path: '/appearance', Icon: Palette },
 ] as const;
 export type Page = (typeof sections)[number]['page'];
@@ -146,8 +148,9 @@ function Navigation({
                         )}
                     </>
                 )}
-                {!compact && <p className="mt-4 px-2 py-2 text-xs font-medium opacity-70">Settings</p>}
                 {link(sections[4])}
+                {!compact && <p className="mt-4 px-2 py-2 text-xs font-medium opacity-70">Settings</p>}
+                {link(sections[5])}
             </nav>
             <div
                 className="relative"

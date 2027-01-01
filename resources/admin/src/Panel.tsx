@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { MediaLibrary } from '@/MediaLibrary';
+import { useListing } from '@/hooks/use-listing';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { DataTable, type Listing } from '@/components/data-table';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -47,25 +49,9 @@ export function AdminRoutes(props: PanelProps) {
 function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
     const [edit, setEdit] = useState<BookingEdit | null>(null);
     const [enquiry, setEnquiry] = useState<TourEnquiry | null>(null);
-    const [searchInput, setSearchInput] = useState('');
-    const [search, setSearch] = useState('');
-    const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: page === 'Overview' ? 6 : 20 });
-    const params =
-        '?' +
-        new URLSearchParams({ page: String(pagination.pageIndex + 1), per_page: String(pagination.pageSize), search });
-    const term = searchInput.trim();
-    useEffect(() => {
-        if (term === search) return;
-        const timer = window.setTimeout(
-            () => {
-                setSearch(term);
-                setPagination((current) => ({ ...current, pageIndex: 0 }));
-            },
-            term ? 300 : 0,
-        );
-        return () => window.clearTimeout(timer);
-    }, [term, search]);
-
+    const [carImage, setCarImage] = useState('');
+    const [imageTarget, setImageTarget] = useState<Car | 'new' | null>(null);
+    const { params, search, pagination, tableProps: listingProps } = useListing(page === 'Overview' ? 6 : 20);
     const client = useQueryClient();
     const dashboard = useResource<Dashboard>('dashboard', page === 'Overview');
     const cars = useResource<Listing<Car>>('cars', page === 'Cars', params);
@@ -95,16 +81,11 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
     });
     const fetching = active.some((query) => query.isFetching);
     const busy = mutation.isPending || fetching;
-    const tableProps = {
-        search: searchInput,
-        onSearch: setSearchInput,
-        loading: fetching || term !== search,
-        pagination,
-        onPaginationChange: setPagination,
-    };
+    const tableProps = { ...listingProps, loading: fetching || listingProps.loading };
     const error = mutation.error?.message || active.find((query) => query.error)?.error?.message;
     function refresh() {
         mutation.reset();
+        if (page === 'Media library') void client.invalidateQueries({ queryKey: ['admin', 'media'] });
         active.forEach((query) => void query.refetch());
     }
     async function write(path: string, body: object, method = 'PATCH') {
@@ -319,8 +300,10 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                         onSubmit={async (e) => {
                                             e.preventDefault();
                                             const form = e.currentTarget;
-                                            if (await write('cars', Object.fromEntries(new FormData(form)), 'POST'))
+                                            if (await write('cars', Object.fromEntries(new FormData(form)), 'POST')) {
                                                 form.reset();
+                                                setCarImage('');
+                                            }
                                         }}
                                     >
                                         <label>
@@ -353,6 +336,28 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                             Local (₹/hour)
                                             <input required type="number" min="0" step=".01" name="price_per_hour" />
                                         </label>
+                                        <div className="flex items-center gap-2">
+                                            <input type="hidden" name="car_image" value={carImage} />
+                                            {carImage && (
+                                                <img
+                                                    className="size-12 rounded object-cover"
+                                                    src={carImage}
+                                                    alt="Selected car"
+                                                />
+                                            )}
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={() => setImageTarget('new')}
+                                            >
+                                                {carImage ? 'Change image' : 'Choose image'}
+                                            </Button>
+                                            {carImage && (
+                                                <Button type="button" variant="ghost" onClick={() => setCarImage('')}>
+                                                    Remove
+                                                </Button>
+                                            )}
+                                        </div>
                                         <Button>Add car</Button>
                                     </form>
                                 </Card>
@@ -362,7 +367,21 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                     placeholder="Search by car name"
                                     result={cars.data}
                                     columns={[
-                                        { header: 'Car', accessorKey: 'car_name' },
+                                        {
+                                            header: 'Car',
+                                            cell: ({ row: { original: car } }) => (
+                                                <div className="flex items-center gap-2">
+                                                    {car.car_image && (
+                                                        <img
+                                                            src={car.car_image}
+                                                            className="size-10 rounded object-cover"
+                                                            alt=""
+                                                        />
+                                                    )}
+                                                    {car.car_name}
+                                                </div>
+                                            ),
+                                        },
                                         { header: 'Seats', accessorKey: 'passengers' },
                                         {
                                             header: 'One-way / km',
@@ -386,6 +405,21 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                             header: 'Actions',
                                             cell: ({ row: { original: car } }) => (
                                                 <RowActions label={car.car_name}>
+                                                    <DropdownMenuItem onSelect={() => setImageTarget(car)}>
+                                                        {car.car_image ? 'Change image' : 'Choose image'}
+                                                    </DropdownMenuItem>
+                                                    {car.car_image && (
+                                                        <DropdownMenuItem
+                                                            onSelect={() =>
+                                                                void write('cars/' + car.id, {
+                                                                    car_name: car.car_name,
+                                                                    car_image: null,
+                                                                })
+                                                            }
+                                                        >
+                                                            Remove image
+                                                        </DropdownMenuItem>
+                                                    )}
                                                     <DropdownMenuItem
                                                         onSelect={() =>
                                                             void write('cars/' + car.id, {
@@ -402,6 +436,35 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                     ]}
                                 />
                             </>
+                        )}
+                        {page === 'Media library' && <MediaLibrary />}
+                        {imageTarget && (
+                            <Dialog
+                                open
+                                onOpenChange={(open) => {
+                                    if (!open) setImageTarget(null);
+                                }}
+                            >
+                                <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-5xl">
+                                    <DialogHeader>
+                                        <DialogTitle>Choose a car image</DialogTitle>
+                                        <DialogDescription>
+                                            Upload an image or select one from the media library.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <MediaLibrary
+                                        onSelect={(url) => {
+                                            if (imageTarget === 'new') setCarImage(url);
+                                            else
+                                                void write('cars/' + imageTarget.id, {
+                                                    car_name: imageTarget.car_name,
+                                                    car_image: url,
+                                                });
+                                            setImageTarget(null);
+                                        }}
+                                    />
+                                </DialogContent>
+                            </Dialog>
                         )}
                         {page === 'Appearance' && themes.data && <Appearance themes={themes.data} />}
                     </fieldset>
