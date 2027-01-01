@@ -230,7 +230,7 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
         <div className="flex min-h-dvh">
             <AppSidebar {...sidebar} />
             <main className="min-w-0 flex-1">
-                <header className="flex h-14 items-center gap-3 border-b px-4">
+                <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background px-4">
                     <SidebarTrigger {...sidebar} />
                     <span className="h-4 border-l" />
                     <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm">
