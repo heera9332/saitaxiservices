@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SignUpRequest;
 use App\Models\User;
+use App\Notifications\WelcomeUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -11,6 +14,19 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    public function signup(SignUpRequest $request): JsonResponse
+    {
+        $user = User::query()->create([
+            ...$request->safe()->only(['name', 'email', 'phone', 'password']),
+            'role' => UserRole::Customer,
+        ]);
+        rescue(fn () => $user->notify(new WelcomeUser(selfRegistered: true)));
+
+        return response()->json([
+            'message' => 'Your customer account is ready. An administrator must grant staff access before you can sign in to the admin panel.',
+        ], Response::HTTP_CREATED);
+    }
+
     /**
      * Issue a Sanctum API token for an admin or dispatcher user.
      */

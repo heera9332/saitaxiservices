@@ -5,6 +5,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [WebsiteController::class, 'index'])->name('home');
 
+Route::redirect('/admin/sigin', '/admin/signin');
+Route::redirect('/admin/singup', '/admin/signup');
+Route::get('/admin/signin', [WebsiteController::class, 'admin'])->name('login');
+Route::get('/admin/signup', [WebsiteController::class, 'admin'])->name('register');
 Route::get('/admin/forgot-password', [WebsiteController::class, 'admin'])->name('password.request');
 Route::get('/admin/reset-password', [WebsiteController::class, 'admin'])->name('password.reset');
 

@@ -1,9 +1,11 @@
 import { lazy, Suspense, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { PasswordRecovery } from '@/components/password-recovery';
 import { useAdminStore } from '@/lib/store';
-import { CarTaxiFront } from 'lucide-react';
+import { AuthCard } from '@/components/auth-card';
+import { SignUp } from '@/components/sign-up';
+import { Input } from '@/components/ui/input';
 import type { User } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -50,6 +52,7 @@ function AdminPanelSkeleton() {
 
 export function App({ appName }: { appName: string }) {
     const location = useLocation();
+    if (location.pathname === '/signup') return <SignUp appName={appName} />;
     if (location.pathname === '/forgot-password' || location.pathname === '/reset-password') {
         return <PasswordRecovery key={location.key} appName={appName} />;
     }
@@ -57,6 +60,8 @@ export function App({ appName }: { appName: string }) {
 }
 
 function StaffPanel({ appName }: { appName: string }) {
+    const location = useLocation();
+    const signingIn = location.pathname === '/signin';
     const client = useQueryClient();
     const token = useAdminStore((state) => state.token);
     const setSession = useAdminStore((state) => state.setSession);
@@ -82,7 +87,12 @@ function StaffPanel({ appName }: { appName: string }) {
     const [loginError, setLoginError] = useState('');
     const checking = login.isPending || (!!token && profile.isFetching);
     const error = loginError || profile.error?.message;
+    if (!token && !signingIn) {
+        return <Navigate to="/signin" replace state={{ from: location.pathname + location.search }} />;
+    }
+    if (token && profile.isPending) return <AdminPanelSkeleton />;
     if (token && profile.data) {
+        if (signingIn) return <Navigate to={location.state?.from ?? '/'} replace />;
         return (
             <Suspense fallback={<AdminPanelSkeleton />}>
                 <AdminRoutes appName={appName} user={profile.data.user} logout={() => setSession(null)} />
@@ -90,38 +100,33 @@ function StaffPanel({ appName }: { appName: string }) {
         );
     }
     return (
-        <main className="grid min-h-dvh place-items-center bg-muted p-5">
-            <Card className="w-full max-w-sm p-8">
-                <CarTaxiFront className="mb-5 size-12 rounded-xl bg-primary p-2 text-primary-foreground" />
-                <h1 className="text-2xl font-bold tracking-tight">{appName}</h1>
-                <p className="mb-6 text-sm text-muted-foreground">Staff sign in</p>
-                <form
-                    className="grid gap-4"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        setLoginError('');
-                        login.mutate(new FormData(event.currentTarget));
-                    }}
-                >
-                    <label>
-                        Email
-                        <input required name="email" type="email" autoComplete="username" />
-                    </label>
-                    <label>
-                        Password
-                        <input required name="password" type="password" autoComplete="current-password" />
-                    </label>
-                    <Link to="/forgot-password" className="justify-self-end text-sm underline underline-offset-4">
-                        Forgot password?
-                    </Link>
-                    {error && (
-                        <p role="alert" className="text-destructive">
-                            {error}
-                        </p>
-                    )}
-                    <Button disabled={checking}>{checking ? 'Signing in…' : 'Sign in'}</Button>
-                </form>
-            </Card>
-        </main>
+        <AuthCard appName={appName} title="Staff sign in" signIn>
+            <form
+                className="grid gap-4"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    setLoginError('');
+                    login.mutate(new FormData(event.currentTarget));
+                }}
+            >
+                <label>
+                    Email
+                    <Input required name="email" type="email" autoComplete="username" />
+                </label>
+                <label>
+                    Password
+                    <Input required name="password" type="password" autoComplete="current-password" />
+                </label>
+                <Link to="/forgot-password" className="justify-self-end text-sm underline underline-offset-4">
+                    Forgot password?
+                </Link>
+                {error && (
+                    <p role="alert" className="text-destructive">
+                        {error}
+                    </p>
+                )}
+                <Button disabled={checking}>{checking ? 'Signing in…' : 'Sign in'}</Button>
+            </form>
+        </AuthCard>
     );
 }

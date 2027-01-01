@@ -66,7 +66,7 @@
                     </svg>
                 </button>
                 <a
-                    href="{{ route('admin') }}"
+                    href="{{ route('login') }}"
                     class="hidden items-center justify-center rounded-md border border-input bg-background px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground sm:inline-flex"
                 >
                     Admin Panel
@@ -448,7 +448,7 @@
                 <a href="#fleet" class="transition-colors hover:text-foreground">Fleet</a>
                 <a href="#tours" class="transition-colors hover:text-foreground">Tours</a>
                 <a href="#track" class="transition-colors hover:text-foreground">Track</a>
-                <a href="{{ route('admin') }}" class="font-medium text-foreground transition-colors hover:text-primary">Admin Login</a>
+                <a href="{{ route('login') }}" class="font-medium text-foreground transition-colors hover:text-primary">Admin Login</a>
             </div>
         </div>
     </footer>
