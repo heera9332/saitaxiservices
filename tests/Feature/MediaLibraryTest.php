@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class MediaLibraryTest extends TestCase
@@ -37,6 +38,25 @@ class MediaLibraryTest extends TestCase
         $this->deleteJson(route('api.admin.media.destroy', $media))->assertNoContent();
         $disk->assertMissing($media->path);
         $this->assertModelMissing($media);
+    }
+
+    #[TestWith(['avif'])]
+    #[TestWith(['webp'])]
+    public function test_admin_can_upload_modern_images_with_dimensions(string $extension): void
+    {
+        $disk = Storage::fake('public');
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $image = new UploadedFile(__DIR__."/../Fixtures/car.{$extension}", "car.{$extension}", test: true);
+
+        $this->actingAs($admin)->postJson(route('api.admin.media.store'), ['file' => $image])
+            ->assertCreated()
+            ->assertJsonPath('data.mime_type', "image/{$extension}")
+            ->assertJsonPath('data.width', 16)
+            ->assertJsonPath('data.height', 12);
+
+        $media = Media::query()->sole();
+        $this->assertStringEndsWith(".{$extension}", $media->path);
+        $disk->assertExists($media->path);
     }
 
     public function test_search_and_type_filter_apply_before_pagination(): void

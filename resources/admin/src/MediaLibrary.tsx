@@ -84,7 +84,7 @@ export function MediaLibrary({ onSelect }: { onSelect?: (url: string) => void })
     function upload(files: FileList | null) {
         if (!files?.length || mutation.isPending) return;
         const batch = Array.from(files);
-        if (onSelect && batch.some((file) => !file.type.startsWith('image/'))) {
+        if (onSelect && batch.some((file) => !file.type.startsWith('image/') && !/\.(avif|webp)$/i.test(file.name))) {
             setNotice('Choose an image file.');
             return;
         }
@@ -158,7 +158,7 @@ export function MediaLibrary({ onSelect }: { onSelect?: (url: string) => void })
                     ref={input}
                     type="file"
                     multiple
-                    accept={'image/jpeg,image/png,image/webp,image/gif' + (onSelect ? '' : ',application/pdf')}
+                    accept={'image/jpeg,image/png,image/webp,image/avif,image/gif,.avif,.webp' + (onSelect ? '' : ',application/pdf')}
                     onChange={(event) => {
                         upload(event.target.files);
                         event.target.value = '';
@@ -171,7 +171,7 @@ export function MediaLibrary({ onSelect }: { onSelect?: (url: string) => void })
                 <div>
                     <p className="font-medium">or drop files here</p>
                     <p className="text-xs text-muted-foreground">
-                        JPG, PNG, GIF, WebP{!onSelect && ', PDF'} · 2 MB each · Public files
+                        JPG, PNG, GIF, WebP, AVIF{!onSelect && ', PDF'} · 2 MB each · Public files
                     </p>
                 </div>
             </div>

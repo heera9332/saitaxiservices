@@ -227,9 +227,30 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                     </Button>
                 </header>
                 <div className="mx-auto max-w-7xl p-4 lg:p-6">
-                    <h1 className="mb-5 text-2xl font-semibold tracking-tight">
-                        {page === 'Overview' ? 'Dashboard' : page}
-                    </h1>
+                    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                        <h1 className="text-2xl font-semibold tracking-tight">
+                            {page === 'Overview' ? 'Dashboard' : page}
+                        </h1>
+                        {(page === 'Overview' || page === 'Bookings') && (
+                            <Button
+                                disabled={mutation.isPending || createBooking.isPending}
+                                onClick={() => {
+                                    mutation.reset();
+                                    createBooking.reset();
+                                    setCreatingBooking(true);
+                                }}
+                            >
+                                <CalendarDays aria-hidden="true" />
+                                Add booking
+                            </Button>
+                        )}
+                    </div>
+                    {createBooking.data && (
+                        <p role="status" className="mb-4 text-sm">
+                            Booking <strong>{createBooking.data.data.booking_no}</strong> confirmed ·{' '}
+                            {money.format(createBooking.data.data.fare)}
+                        </p>
+                    )}
                     {error && (
                         <p role="alert" className="mb-4 text-destructive">
                             {error}
@@ -289,28 +310,7 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                 {bookingTable}
                             </>
                         )}
-                        {page === 'Bookings' && (
-                            <>
-                                <div className="flex flex-wrap items-center justify-end gap-3">
-                                    {createBooking.data && (
-                                        <p role="status" className="mr-auto">
-                                            Booking <strong>{createBooking.data.data.booking_no}</strong> confirmed ·{' '}
-                                            {money.format(createBooking.data.data.fare)}
-                                        </p>
-                                    )}
-                                    <Button
-                                        onClick={() => {
-                                            mutation.reset();
-                                            createBooking.reset();
-                                            setCreatingBooking(true);
-                                        }}
-                                    >
-                                        New booking
-                                    </Button>
-                                </div>
-                                {bookingTable}
-                            </>
-                        )}
+                        {page === 'Bookings' && bookingTable}
                         {page === 'Tour enquiries' && (
                             <DataTable
                                 {...tableProps}
