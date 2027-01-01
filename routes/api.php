@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Admin\PostController;
 use App\Http\Controllers\Api\Admin\ThemeSettingsController;
 use App\Http\Controllers\Api\Admin\TourManagementController;
 use App\Http\Controllers\Api\Admin\TourPackageController;
+use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\PublicController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,7 @@ Route::prefix('admin')->name('api.admin.')->group(function (): void {
 
         Route::apiResource('bookings', BookingController::class);
         Route::apiResource('media', MediaController::class)->parameters(['media' => 'media']);
+        Route::apiResource('users', UserController::class)->middleware('can:manage-users');
         Route::apiResource('cars', CarController::class);
         Route::apiResource('tour-packages', TourPackageController::class);
         Route::apiResource('tour-management', TourManagementController::class);

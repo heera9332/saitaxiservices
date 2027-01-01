@@ -6,5 +6,6 @@ enum UserRole: string
 {
     case Admin = 'admin';
     case Dispatcher = 'dispatcher';
+    case Driver = 'driver';
     case Customer = 'customer';
 }

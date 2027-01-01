@@ -21,7 +21,7 @@ export interface User {
     id: number;
     name: string;
     email: string;
-    role: 'admin' | 'dispatcher' | 'customer';
+    role: 'admin' | 'dispatcher' | 'customer' | 'driver';
     phone: string | null;
 }
 

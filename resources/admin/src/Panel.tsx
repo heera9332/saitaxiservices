@@ -1,3 +1,4 @@
+import { UserDialog } from '@/components/user-dialog';
 import { CarDialog } from '@/components/car-dialog';
 import { Badge } from '@/components/ui/badge';
 import { MediaLibrary } from '@/MediaLibrary';
@@ -39,7 +40,7 @@ type PanelProps = { appName: string; user: User; logout: () => void };
 export function AdminRoutes(props: PanelProps) {
     return (
         <Routes>
-            {sections.map(({ page, path }) => (
+            {sections.filter(({ page }) => page !== 'Users' || props.user.role === 'admin').map(({ page, path }) => (
                 <Route key={page} path={path} element={<Panel key={page} {...props} page={page} />} />
             ))}
             <Route path="/vehicles" element={<Navigate to="/cars" replace />} />
@@ -53,6 +54,7 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
     const [creatingBooking, setCreatingBooking] = useState(false);
     const [edit, setEdit] = useState<BookingEdit | null>(null);
     const [enquiry, setEnquiry] = useState<TourEnquiry | null>(null);
+    const [editingUser, setEditingUser] = useState<User | 'new' | null>(null);
     const [editingCar, setEditingCar] = useState<Car | 'new' | null>(null);
     const [imageTarget, setImageTarget] = useState<Car | null>(null);
     const {
@@ -64,6 +66,7 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
     } = useListing(page === 'Overview' ? 6 : 20);
     const client = useQueryClient();
     const dashboard = useResource<Dashboard>('dashboard', page === 'Overview');
+    const users = useResource<Listing<User>>('users', page === 'Users', params);
     const cars = useResource<Listing<Car>>('cars', page === 'Cars', params);
     const enquiries = useResource<Listing<TourEnquiry>>('tour-management', page === 'Tour enquiries', params);
     const themes = useResource<Themes>('settings/theme', page === 'Appearance');
@@ -77,13 +80,19 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
         showRecent && dashboard.data
             ? { data: dashboard.data.recent_bookings, meta: { total: dashboard.data.stats.total_bookings } }
             : bookings.data;
-    const active = [dashboard, cars, enquiries, themes, bookings].filter((query) => query.isEnabled);
+    const active = [dashboard, users, cars, enquiries, themes, bookings].filter((query) => query.isEnabled);
     const mutation = useMutation({
+        gcTime: 0,
         mutationFn: ({ path, body, method }: Change) =>
             apiRequest('/admin/' + path, { method, body: JSON.stringify(body) }),
         onSuccess: async (_, { path }) => {
             if (path === 'logout') return;
             const group = path.split('/')[0];
+            if (group === 'users') {
+                await client.invalidateQueries({ queryKey: ['admin', 'users'] });
+                if (path === 'users/' + user.id) await client.invalidateQueries({ queryKey: ['profile'] });
+                return;
+            }
             const affected = new Set([group, 'dashboard']);
             if (group !== 'bookings') affected.add('bookings');
             await Promise.all([...affected].map((key) => client.invalidateQueries({ queryKey: ['admin', key] })));
@@ -115,6 +124,16 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
             return true;
         } catch {
             return false;
+        }
+    }
+    function openUserDialog(account: User | 'new') {
+        mutation.reset();
+        setEditingUser(account);
+    }
+    async function deleteUser(account: User) {
+        if (!window.confirm('Permanently delete ' + account.name + ' (' + account.email + ')?')) return;
+        if ((await write('users/' + account.id, {}, 'DELETE')) && users.data?.data.length === 1 && pagination.pageIndex > 0) {
+            listingProps.onPaginationChange({ ...pagination, pageIndex: pagination.pageIndex - 1 });
         }
     }
     function openCarDialog(car: Car | 'new') {
@@ -476,6 +495,45 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                 />
                             </>
                         )}
+                        {page === 'Users' && (
+                            <>
+                                <div className="flex justify-end">
+                                    <Button onClick={() => openUserDialog('new')}>Add user</Button>
+                                </div>
+                                <DataTable
+                                    {...tableProps}
+                                    label="users"
+                                    placeholder="Search by name, email, phone or role"
+                                    result={users.data}
+                                    columns={[
+                                        { header: 'Name', accessorKey: 'name' },
+                                        { header: 'Email', accessorKey: 'email' },
+                                        { header: 'Phone', cell: ({ row }) => row.original.phone || '—' },
+                                        {
+                                            header: 'Role',
+                                            cell: ({ row }) => (
+                                                <Badge variant="secondary" className="capitalize">{row.original.role}</Badge>
+                                            ),
+                                        },
+                                        {
+                                            header: 'Actions',
+                                            cell: ({ row: { original: account } }) => (
+                                                <div className="flex gap-2">
+                                                    <Button size="sm" variant="outline" onClick={() => openUserDialog(account)}>
+                                                        Edit
+                                                    </Button>
+                                                    {account.id !== user.id && (
+                                                        <Button size="sm" variant="destructive" onClick={() => void deleteUser(account)}>
+                                                            Delete
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            ),
+                                        },
+                                    ]}
+                                />
+                            </>
+                        )}
                         {page === 'Media library' && <MediaLibrary />}
                         {imageTarget && (
                             <Dialog
@@ -505,6 +563,25 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                         )}
                         {page === 'Appearance' && themes.data && <Appearance themes={themes.data} />}
                     </fieldset>
+                    {editingUser && (
+                        <UserDialog
+                            account={editingUser === 'new' ? undefined : editingUser}
+                            currentUserId={user.id}
+                            pending={mutation.isPending}
+                            error={mutation.error?.message}
+                            onClose={() => {
+                                setEditingUser(null);
+                                mutation.reset();
+                            }}
+                            onSave={async (details) => {
+                                if (editingUser !== 'new') return write('users/' + editingUser.id, details);
+                                if (!(await write('users', details, 'POST'))) return false;
+                                listingProps.onSearch('');
+                                resetPage();
+                                return true;
+                            }}
+                        />
+                    )}
                     {editingCar && (
                         <CarDialog
                             car={editingCar === 'new' ? undefined : editingCar}

@@ -6,6 +6,7 @@ import {
     LayoutDashboard,
     CalendarDays,
     Users,
+    UserRoundCog,
     Palette,
     Images,
     LogOut,
@@ -28,6 +29,7 @@ export const sections = [
     { page: 'Cars', path: '/cars', Icon: CarFront },
     { page: 'Media library', path: '/media', Icon: Images },
     { page: 'Appearance', path: '/appearance', Icon: Palette },
+    { page: 'Users', path: '/users', Icon: UserRoundCog },
 ] as const;
 export type Page = (typeof sections)[number]['page'];
 type Props = { appName: string; user: User; logout: () => void };
@@ -150,6 +152,7 @@ function Navigation({
                 )}
                 {link(sections[4])}
                 {!compact && <p className="mt-4 px-2 py-2 text-xs font-medium opacity-70">Settings</p>}
+                {user.role === 'admin' && link(sections[6])}
                 {link(sections[5])}
             </nav>
             <div
