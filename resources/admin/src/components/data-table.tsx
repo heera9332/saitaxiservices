@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export type Listing<T> = { data: T[]; meta: { total: number } };
@@ -18,7 +19,8 @@ type DataTableProps<T> = {
     label: string;
     placeholder: string;
     columns: ColumnDef<T>[];
-    result: Listing<T>;
+    result: Listing<T> | undefined;
+    loading: boolean;
     pagination: PaginationState;
     onPaginationChange: OnChangeFn<PaginationState>;
     search: string;
@@ -30,48 +32,44 @@ export function DataTable<T extends { id: number }>({
     placeholder,
     columns,
     result,
+    loading,
     pagination,
     onPaginationChange,
     search,
     onSearch,
 }: DataTableProps<T>) {
+    const rows = result?.data ?? [];
+    const total = result?.meta.total ?? 0;
     const table = useReactTable({
         columns,
-        data: result.data,
+        data: rows,
         getRowId: (row) => String(row.id),
         getCoreRowModel: getCoreRowModel(),
         manualPagination: true,
-        rowCount: result.meta.total,
+        rowCount: total,
         state: { pagination },
         onPaginationChange,
     });
     const start = pagination.pageIndex * pagination.pageSize;
     return (
         <Card className="min-w-0 overflow-hidden">
-            <form
-                key={search}
-                className="flex flex-wrap items-center gap-2 border-b p-4"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    onSearch(String(new FormData(event.currentTarget).get('search')).trim());
-                }}
-            >
+            <div className="flex flex-wrap items-center gap-2 border-b p-4">
                 <Input
                     className="min-w-40 max-w-sm flex-1"
                     type="search"
                     name="search"
                     aria-label={'Search ' + label}
                     placeholder={placeholder}
-                    defaultValue={search}
+                    value={search}
+                    onChange={(event) => onSearch(event.currentTarget.value)}
                 />
-                <Button>Search</Button>
                 {search && (
                     <Button type="button" variant="ghost" onClick={() => onSearch('')}>
                         Clear
                     </Button>
                 )}
-            </form>
-            <Table aria-label={label}>
+            </div>
+            <Table aria-label={label} aria-busy={loading}>
                 <TableHeader className="bg-muted/50">
                     {table.getHeaderGroups().map((group) => (
                         <TableRow key={group.id}>
@@ -84,20 +82,31 @@ export function DataTable<T extends { id: number }>({
                     ))}
                 </TableHeader>
                 <TableBody>
-                    {table.getRowModel().rows.map((row) => (
-                        <TableRow key={row.id}>
-                            {row.getVisibleCells().map((cell) => (
-                                <TableCell key={cell.id} className="px-4 py-3">
-                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                    ))}
-                    {!result.data.length && (
+                    {loading
+                        ? Array.from({ length: Math.min(6, pagination.pageSize) }, (_, index) => (
+                              <TableRow key={index} aria-hidden="true">
+                                  {table.getVisibleLeafColumns().map((column) => (
+                                      <TableCell key={column.id} className="px-4 py-5">
+                                          <Skeleton className="h-4 w-full max-w-32 motion-reduce:animate-none" />
+                                      </TableCell>
+                                  ))}
+                              </TableRow>
+                          ))
+                        : table.getRowModel().rows.map((row) => (
+                              <TableRow key={row.id}>
+                                  {row.getVisibleCells().map((cell) => (
+                                      <TableCell key={cell.id} className="px-4 py-3">
+                                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                      </TableCell>
+                                  ))}
+                              </TableRow>
+                          ))}
+                    {!loading && !rows.length && (
                         <TableRow>
                             <TableCell colSpan={columns.length} className="h-28 text-center text-muted-foreground">
-                                No {search && 'matching '}
-                                {label} found.
+                                {result
+                                    ? `No ${search.trim() ? 'matching ' : ''}${label} found.`
+                                    : `Could not load ${label}.`}
                             </TableCell>
                         </TableRow>
                     )}
@@ -105,11 +114,14 @@ export function DataTable<T extends { id: number }>({
             </Table>
             <div className="flex flex-wrap items-center gap-3 border-t p-4 text-sm">
                 <span className="mr-auto tabular-nums text-muted-foreground" aria-live="polite">
-                    {result.data.length ? start + 1 : 0}–{start + result.data.length} of {result.meta.total}
+                    {loading
+                        ? `Loading ${label}…`
+                        : result && `${rows.length ? start + 1 : 0}–${start + rows.length} of ${total}`}
                 </span>
                 <label className="flex items-center gap-2">
                     Rows
                     <Select
+                        disabled={loading}
                         value={String(pagination.pageSize)}
                         onValueChange={(value) => onPaginationChange({ pageIndex: 0, pageSize: Number(value) })}
                     >
@@ -129,18 +141,22 @@ export function DataTable<T extends { id: number }>({
                     <Button
                         size="sm"
                         variant="outline"
-                        disabled={!table.getCanPreviousPage()}
+                        disabled={loading || !table.getCanPreviousPage()}
                         onClick={() => table.previousPage()}
                     >
                         Previous
                     </Button>
-                    <span className="tabular-nums">
-                        {pagination.pageIndex + 1} / {Math.max(1, table.getPageCount())}
-                    </span>
+                    {loading ? (
+                        <Skeleton className="h-4 w-10 motion-reduce:animate-none" />
+                    ) : (
+                        <span className="tabular-nums">
+                            {pagination.pageIndex + 1} / {Math.max(1, table.getPageCount())}
+                        </span>
+                    )}
                     <Button
                         size="sm"
                         variant="outline"
-                        disabled={!table.getCanNextPage()}
+                        disabled={loading || !table.getCanNextPage()}
                         onClick={() => table.nextPage()}
                     >
                         Next

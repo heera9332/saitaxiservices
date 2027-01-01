@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { DataTable, type Listing } from '@/components/data-table';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -47,20 +47,25 @@ export function AdminRoutes(props: PanelProps) {
 function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
     const [edit, setEdit] = useState<BookingEdit | null>(null);
     const [enquiry, setEnquiry] = useState<TourEnquiry | null>(null);
+    const [searchInput, setSearchInput] = useState('');
     const [search, setSearch] = useState('');
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: page === 'Overview' ? 6 : 20 });
     const params =
         '?' +
         new URLSearchParams({ page: String(pagination.pageIndex + 1), per_page: String(pagination.pageSize), search });
-    const tableProps = {
-        search,
-        pagination,
-        onPaginationChange: setPagination,
-        onSearch(value: string) {
-            setSearch(value);
-            setPagination({ ...pagination, pageIndex: 0 });
-        },
-    };
+    const term = searchInput.trim();
+    useEffect(() => {
+        if (term === search) return;
+        const timer = window.setTimeout(
+            () => {
+                setSearch(term);
+                setPagination((current) => ({ ...current, pageIndex: 0 }));
+            },
+            term ? 300 : 0,
+        );
+        return () => window.clearTimeout(timer);
+    }, [term, search]);
+
     const client = useQueryClient();
     const dashboard = useResource<Dashboard>('dashboard', page === 'Overview');
     const cars = useResource<Listing<Car>>('cars', page === 'Cars', params);
@@ -88,7 +93,15 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
             await Promise.all([...affected].map((key) => client.invalidateQueries({ queryKey: ['admin', key] })));
         },
     });
-    const busy = mutation.isPending || active.some((query) => query.isFetching);
+    const fetching = active.some((query) => query.isFetching);
+    const busy = mutation.isPending || fetching;
+    const tableProps = {
+        search: searchInput,
+        onSearch: setSearchInput,
+        loading: fetching || term !== search,
+        pagination,
+        onPaginationChange: setPagination,
+    };
     const error = mutation.error?.message || active.find((query) => query.error)?.error?.message;
     function refresh() {
         mutation.reset();
@@ -163,7 +176,7 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
             ),
         },
     ];
-    const bookingTable = bookingResult && (
+    const bookingTable = (
         <DataTable
             {...tableProps}
             label="bookings"
@@ -208,42 +221,48 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                             {error}
                         </p>
                     )}
-                    <fieldset disabled={busy} aria-busy={busy} className="grid min-w-0 grid-cols-1 gap-3 text-sm">
-                        {page === 'Overview' && dashboard.data && stats && (
+                    <fieldset
+                        disabled={mutation.isPending}
+                        aria-busy={busy}
+                        className="grid min-w-0 grid-cols-1 gap-3 text-sm"
+                    >
+                        {page === 'Overview' && (
                             <>
-                                <div className="grid gap-4 lg:grid-cols-3">
-                                    {[
-                                        {
-                                            label: 'Total bookings',
-                                            value: stats.total_bookings,
-                                            detail: stats.pending_bookings + ' pending',
-                                            Icon: CalendarDays,
-                                        },
-                                        {
-                                            label: 'Active cars',
-                                            value: stats.active_cars,
-                                            detail: stats.tour_enquiries + ' tour enquiries',
-                                            Icon: CarFront,
-                                        },
-                                        {
-                                            label: 'Confirmed revenue',
-                                            value: money.format(stats.confirmed_revenue),
-                                            detail: 'Confirmed and completed bookings',
-                                            Icon: IndianRupee,
-                                        },
-                                    ].map(({ label, value, detail, Icon }) => (
-                                        <Card key={label} className="grid gap-2 p-5">
-                                            <div className="flex items-center justify-between font-medium">
-                                                {label}
-                                                <Icon className="size-4 text-muted-foreground" />
-                                            </div>
-                                            <strong className="break-words text-2xl tracking-tight tabular-nums">
-                                                {value}
-                                            </strong>
-                                            <span className="text-xs text-muted-foreground">{detail}</span>
-                                        </Card>
-                                    ))}
-                                </div>
+                                {stats && (
+                                    <div className="grid gap-4 lg:grid-cols-3">
+                                        {[
+                                            {
+                                                label: 'Total bookings',
+                                                value: stats.total_bookings,
+                                                detail: stats.pending_bookings + ' pending',
+                                                Icon: CalendarDays,
+                                            },
+                                            {
+                                                label: 'Active cars',
+                                                value: stats.active_cars,
+                                                detail: stats.tour_enquiries + ' tour enquiries',
+                                                Icon: CarFront,
+                                            },
+                                            {
+                                                label: 'Confirmed revenue',
+                                                value: money.format(stats.confirmed_revenue),
+                                                detail: 'Confirmed and completed bookings',
+                                                Icon: IndianRupee,
+                                            },
+                                        ].map(({ label, value, detail, Icon }) => (
+                                            <Card key={label} className="grid gap-2 p-5">
+                                                <div className="flex items-center justify-between font-medium">
+                                                    {label}
+                                                    <Icon className="size-4 text-muted-foreground" />
+                                                </div>
+                                                <strong className="break-words text-2xl tracking-tight tabular-nums">
+                                                    {value}
+                                                </strong>
+                                                <span className="text-xs text-muted-foreground">{detail}</span>
+                                            </Card>
+                                        ))}
+                                    </div>
+                                )}
                                 <div className="mt-4 flex items-center justify-between">
                                     <h2 className="text-lg font-semibold">Recent bookings</h2>
                                     <Button asChild variant="ghost" size="sm">
@@ -257,7 +276,7 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                             </>
                         )}
                         {page === 'Bookings' && bookingTable}
-                        {page === 'Tour enquiries' && enquiries.data && (
+                        {page === 'Tour enquiries' && (
                             <DataTable
                                 {...tableProps}
                                 label="tour enquiries"
@@ -337,53 +356,51 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                         <Button>Add car</Button>
                                     </form>
                                 </Card>
-                                {cars.data && (
-                                    <DataTable
-                                        {...tableProps}
-                                        label="cars"
-                                        placeholder="Search by car name"
-                                        result={cars.data}
-                                        columns={[
-                                            { header: 'Car', accessorKey: 'car_name' },
-                                            { header: 'Seats', accessorKey: 'passengers' },
-                                            {
-                                                header: 'One-way / km',
-                                                cell: ({ row }) => money.format(row.original.one_way_rate),
-                                            },
-                                            {
-                                                header: 'Round trip / km',
-                                                cell: ({ row }) => money.format(row.original.round_trip_rate),
-                                            },
-                                            {
-                                                header: 'Local / hour',
-                                                cell: ({ row }) => money.format(row.original.hourly_rate),
-                                            },
-                                            {
-                                                header: 'Status',
-                                                cell: ({ row }) => (
-                                                    <StatusBadge status={row.original.status ? 'Active' : 'Inactive'} />
-                                                ),
-                                            },
-                                            {
-                                                header: 'Actions',
-                                                cell: ({ row: { original: car } }) => (
-                                                    <RowActions label={car.car_name}>
-                                                        <DropdownMenuItem
-                                                            onSelect={() =>
-                                                                void write('cars/' + car.id, {
-                                                                    car_name: car.car_name,
-                                                                    status: !car.status,
-                                                                })
-                                                            }
-                                                        >
-                                                            {car.status ? 'Deactivate' : 'Activate'}
-                                                        </DropdownMenuItem>
-                                                    </RowActions>
-                                                ),
-                                            },
-                                        ]}
-                                    />
-                                )}
+                                <DataTable
+                                    {...tableProps}
+                                    label="cars"
+                                    placeholder="Search by car name"
+                                    result={cars.data}
+                                    columns={[
+                                        { header: 'Car', accessorKey: 'car_name' },
+                                        { header: 'Seats', accessorKey: 'passengers' },
+                                        {
+                                            header: 'One-way / km',
+                                            cell: ({ row }) => money.format(row.original.one_way_rate),
+                                        },
+                                        {
+                                            header: 'Round trip / km',
+                                            cell: ({ row }) => money.format(row.original.round_trip_rate),
+                                        },
+                                        {
+                                            header: 'Local / hour',
+                                            cell: ({ row }) => money.format(row.original.hourly_rate),
+                                        },
+                                        {
+                                            header: 'Status',
+                                            cell: ({ row }) => (
+                                                <StatusBadge status={row.original.status ? 'Active' : 'Inactive'} />
+                                            ),
+                                        },
+                                        {
+                                            header: 'Actions',
+                                            cell: ({ row: { original: car } }) => (
+                                                <RowActions label={car.car_name}>
+                                                    <DropdownMenuItem
+                                                        onSelect={() =>
+                                                            void write('cars/' + car.id, {
+                                                                car_name: car.car_name,
+                                                                status: !car.status,
+                                                            })
+                                                        }
+                                                    >
+                                                        {car.status ? 'Deactivate' : 'Activate'}
+                                                    </DropdownMenuItem>
+                                                </RowActions>
+                                            ),
+                                        },
+                                    ]}
+                                />
                             </>
                         )}
                         {page === 'Appearance' && themes.data && <Appearance themes={themes.data} />}
