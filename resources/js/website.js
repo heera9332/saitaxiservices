@@ -168,7 +168,7 @@ function setupFormControls() {
             const carId = btn.getAttribute('data-select-car');
             if (carSelect && carId) {
                 carSelect.value = carId;
-                updateFareEstimate();
+                carSelect.dispatchEvent(new Event('change', { bubbles: true }));
                 document.getElementById('book')?.scrollIntoView({ behavior: 'smooth' });
             }
         });
@@ -449,6 +449,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setTripType('round_trip');
     setupThemeToggle();
     setupFormControls();
+    import('./booking-selects.tsx').then(({ setupBookingSelects }) => setupBookingSelects());
     setupBookingForm();
     setupTrackForm();
 });

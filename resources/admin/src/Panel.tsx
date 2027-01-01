@@ -7,10 +7,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { DataTable, type Listing } from '@/components/data-table';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
-import { ChevronRight, RefreshCw, CalendarDays, CarFront, IndianRupee, ArrowUpRight } from 'lucide-react';
+import { ChevronRight, RefreshCw, CalendarDays, CarFront, IndianRupee, ArrowUpRight, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { RowActions } from '@/components/row-actions';
 import { StatusBadge } from '@/components/status-badge';
+import { CreateBookingDialog } from '@/components/create-booking-dialog';
 import { BookingDialog, type BookingEdit } from '@/components/booking-dialog';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -49,11 +50,18 @@ export function AdminRoutes(props: PanelProps) {
 }
 
 function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
+    const [creatingBooking, setCreatingBooking] = useState(false);
     const [edit, setEdit] = useState<BookingEdit | null>(null);
     const [enquiry, setEnquiry] = useState<TourEnquiry | null>(null);
     const [editingCar, setEditingCar] = useState<Car | 'new' | null>(null);
     const [imageTarget, setImageTarget] = useState<Car | null>(null);
-    const { params, search, pagination, tableProps: listingProps } = useListing(page === 'Overview' ? 6 : 20);
+    const {
+        params,
+        search,
+        pagination,
+        resetPage,
+        tableProps: listingProps,
+    } = useListing(page === 'Overview' ? 6 : 20);
     const client = useQueryClient();
     const dashboard = useResource<Dashboard>('dashboard', page === 'Overview');
     const cars = useResource<Listing<Car>>('cars', page === 'Cars', params);
@@ -81,6 +89,17 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
             await Promise.all([...affected].map((key) => client.invalidateQueries({ queryKey: ['admin', key] })));
         },
     });
+    const createBooking = useMutation({
+        mutationFn: (details: object) =>
+            apiRequest<{ data: Booking }>('/admin/bookings', { method: 'POST', body: JSON.stringify(details) }),
+        onSuccess: async () => {
+            listingProps.onSearch('');
+            resetPage();
+            await Promise.all(
+                ['bookings', 'dashboard', 'cars'].map((key) => client.invalidateQueries({ queryKey: ['admin', key] })),
+            );
+        },
+    });
     const fetching = active.some((query) => query.isFetching);
     const busy = mutation.isPending || fetching;
     const tableProps = { ...listingProps, loading: fetching || listingProps.loading };
@@ -97,6 +116,10 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
         } catch {
             return false;
         }
+    }
+    function openCarDialog(car: Car | 'new') {
+        mutation.reset();
+        setEditingCar(car);
     }
     async function deleteCar(car: Car) {
         const warning = car.bookings_count ? ' Existing bookings will lose their link to this car.' : '';
@@ -266,7 +289,28 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                 {bookingTable}
                             </>
                         )}
-                        {page === 'Bookings' && bookingTable}
+                        {page === 'Bookings' && (
+                            <>
+                                <div className="flex flex-wrap items-center justify-end gap-3">
+                                    {createBooking.data && (
+                                        <p role="status" className="mr-auto">
+                                            Booking <strong>{createBooking.data.data.booking_no}</strong> confirmed ·{' '}
+                                            {money.format(createBooking.data.data.fare)}
+                                        </p>
+                                    )}
+                                    <Button
+                                        onClick={() => {
+                                            mutation.reset();
+                                            createBooking.reset();
+                                            setCreatingBooking(true);
+                                        }}
+                                    >
+                                        New booking
+                                    </Button>
+                                </div>
+                                {bookingTable}
+                            </>
+                        )}
                         {page === 'Tour enquiries' && (
                             <DataTable
                                 {...tableProps}
@@ -305,14 +349,7 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                         {page === 'Cars' && (
                             <>
                                 <div className="flex justify-end">
-                                    <Button
-                                        onClick={() => {
-                                            mutation.reset();
-                                            setEditingCar('new');
-                                        }}
-                                    >
-                                        Add car
-                                    </Button>
+                                    <Button onClick={() => openCarDialog('new')}>Add car</Button>
                                 </div>
                                 <DataTable
                                     {...tableProps}
@@ -342,9 +379,20 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                         {
                                             header: 'Car name',
                                             cell: ({ row: { original: car } }) => (
-                                                <div className="max-w-48 whitespace-normal">
+                                                <div className="grid max-w-48 justify-items-start gap-1 whitespace-normal">
                                                     <strong>{car.car_name}</strong>
-                                                    <p className="text-xs text-muted-foreground">{car.car_model}</p>
+                                                    {car.car_model && (
+                                                        <p className="text-xs text-muted-foreground">{car.car_model}</p>
+                                                    )}
+                                                    <Button
+                                                        variant="outline"
+                                                        size="xs"
+                                                        aria-label={`Edit ${car.car_name}`}
+                                                        onClick={() => openCarDialog(car)}
+                                                    >
+                                                        <Pencil aria-hidden="true" />
+                                                        Edit
+                                                    </Button>
                                                 </div>
                                             ),
                                         },
@@ -387,12 +435,7 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                             header: 'Actions',
                                             cell: ({ row: { original: car } }) => (
                                                 <RowActions label={car.car_name}>
-                                                    <DropdownMenuItem
-                                                        onSelect={() => {
-                                                            mutation.reset();
-                                                            setEditingCar(car);
-                                                        }}
-                                                    >
+                                                    <DropdownMenuItem onSelect={() => openCarDialog(car)}>
                                                         Edit
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setImageTarget(car)}>
@@ -475,6 +518,16 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                 editingCar === 'new'
                                     ? write('cars', changes, 'POST')
                                     : write('cars/' + editingCar.id, changes)
+                            }
+                        />
+                    )}
+                    {creatingBooking && (
+                        <CreateBookingDialog
+                            pending={createBooking.isPending}
+                            error={createBooking.error?.message}
+                            onClose={() => setCreatingBooking(false)}
+                            onSave={(details) =>
+                                createBooking.mutate(details, { onSuccess: () => setCreatingBooking(false) })
                             }
                         />
                     )}

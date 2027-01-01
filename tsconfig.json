@@ -16,5 +16,5 @@
             "@/*": ["./resources/admin/src/*"]
         }
     },
-    "include": ["resources/admin/src"]
+    "include": ["resources/admin/src", "resources/js/booking-selects.tsx"]
 }

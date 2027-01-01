@@ -2,6 +2,8 @@
 
 @source '../views/website';
 @source '../js/website.js';
+@source '../admin/src/components/booking-select.tsx';
+@source '../admin/src/components/ui/select.tsx';
 
 @custom-variant dark (&:is(.dark *));
 

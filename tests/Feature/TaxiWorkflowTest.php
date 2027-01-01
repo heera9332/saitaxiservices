@@ -67,6 +67,30 @@ class TaxiWorkflowTest extends TestCase
         $this->get(route('home'))->assertOk()->assertSee('--primary: #456def')->assertDontSee('#123abc');
     }
 
+    public function test_admin_can_manually_confirm_a_booking_with_a_server_calculated_fare(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $car = Car::factory()->create(['status' => true, 'base_fare' => 300, 'price_per_km' => 12]);
+        $day = now('Asia/Kolkata')->addDay()->toDateString();
+
+        $booking = $this->actingAs($admin)->postJson(route('api.admin.bookings.store'), [
+            'name' => 'Anita', 'phone' => '9876543210',
+            'pickup_location' => 'Airport', 'drop_location' => 'Station',
+            'ride_date' => $day, 'ride_time' => '09:00',
+            'return_date' => $day, 'return_time' => '17:00',
+            'trip_type' => 'round_trip', 'car_id' => $car->id, 'distance_km' => 50,
+            'payment_method' => 'pay_now', 'payment_status' => 'paid', 'fare' => 1,
+        ])->assertCreated()->assertJsonPath('data.fare', 1200)
+            ->assertJsonPath('data.status', 'confirmed')->assertJsonPath('data.payment_status', 'pending')
+            ->assertJsonPath('data.vehicle_type', $car->car_name)->json('data');
+
+        $this->assertNotEmpty($booking['booking_no']);
+        $this->assertDatabaseHas('bookings', [
+            'booking_no' => $booking['booking_no'], 'car_id' => $car->id,
+            'total_distance' => 100, 'payment_method' => 'pay_now', 'status' => 'confirmed',
+        ]);
+    }
+
     public function test_public_booking_tracks_dispatcher_assignment_and_server_calculated_fare(): void
     {
         $car = Car::factory()->create(['status' => true, 'base_fare' => 100, 'price_per_km_one_way' => 22]);
