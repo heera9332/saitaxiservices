@@ -24,22 +24,14 @@ function setToken(token: string | null): void {
 
 interface AdminState {
     token: string | null;
-    number: number;
-    search: string;
-    setNumber: (number: number) => void;
-    setSearch: (search: string) => void;
     setSession: (token: string | null) => void;
 }
 
 export const useAdminStore = create<AdminState>((set) => ({
     token: getToken(),
-    number: 1,
-    search: '',
-    setNumber: (number) => set({ number }),
-    setSearch: (search) => set({ search, number: 1 }),
     setSession: (token) => {
         setToken(token);
-        set({ token, number: 1, search: '' });
+        set({ token });
     },
 }));
 

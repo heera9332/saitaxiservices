@@ -22,6 +22,7 @@ class DashboardController extends Controller
         $recentBookings = Booking::query()
             ->with('car')
             ->latest()
+            ->orderByDesc('id')
             ->limit(6)
             ->get();
 

@@ -7,6 +7,8 @@ use App\Http\Requests\StoreTourManagementRequest;
 use App\Models\TourManagement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Response;
 
 class TourManagementController extends Controller
@@ -14,9 +16,9 @@ class TourManagementController extends Controller
     /**
      * Display a listing of tour management enquiries.
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $query = TourManagement::query()->latest();
+        $query = TourManagement::query()->latest()->orderByDesc('id');
 
         if ($request->filled('booking_status')) {
             $query->where('booking_status', $request->string('booking_status')->toString());
@@ -27,14 +29,15 @@ class TourManagementController extends Controller
             $query->where(function ($builder) use ($search): void {
                 $builder->where('client_name', 'like', "%{$search}%")
                     ->orWhere('contact_number', 'like', "%{$search}%")
+                    ->orWhere('package_details', 'like', "%{$search}%")
                     ->orWhere('client_city', 'like', "%{$search}%")
                     ->orWhere('driver_name', 'like', "%{$search}%");
             });
         }
 
-        return response()->json([
-            'data' => $query->get(),
-        ]);
+        $perPage = max(1, min(100, $request->integer('per_page', 20)));
+
+        return JsonResource::collection($query->paginate($perPage)->withQueryString());
     }
 
     /**

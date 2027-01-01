@@ -7,6 +7,7 @@ use App\Http\Requests\StoreCarRequest;
 use App\Http\Resources\CarResource;
 use App\Models\Car;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
@@ -16,15 +17,20 @@ class CarController extends Controller
     /**
      * Display a listing of cars ordered by sort order.
      */
-    public function index(): AnonymousResourceCollection
+    public function index(Request $request): AnonymousResourceCollection
     {
         $cars = Car::query()
             ->withCount('bookings')
             ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
+            ->orderBy('id');
 
-        return CarResource::collection($cars);
+        if ($request->filled('search')) {
+            $cars->where('car_name', 'like', '%'.$request->string('search')->toString().'%');
+        }
+
+        $perPage = max(1, min(100, $request->integer('per_page', 20)));
+
+        return CarResource::collection($cars->paginate($perPage)->withQueryString());
     }
 
     /**

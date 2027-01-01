@@ -22,7 +22,7 @@ class BookingController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = Booking::query()->with('car')->latest();
+        $query = Booking::query()->with('car')->latest()->orderByDesc('id');
 
         if ($request->filled('status')) {
             $query->where('status', $request->string('status')->toString());
@@ -39,7 +39,9 @@ class BookingController extends Controller
             });
         }
 
-        return BookingResource::collection($query->paginate(20));
+        $perPage = max(1, min(100, $request->integer('per_page', 20)));
+
+        return BookingResource::collection($query->paginate($perPage)->withQueryString());
     }
 
     /**
