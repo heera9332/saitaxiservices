@@ -7,12 +7,32 @@ use App\Models\Booking;
 use App\Models\Car;
 use App\Models\TourManagement;
 use App\Models\User;
+use Database\Seeders\BossTaxiCarSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
 
 class AdminListingsTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    public function test_importing_the_boss_taxi_fleet_preserves_existing_cars_and_local_edits(): void
+    {
+        $existing = Car::factory()->create(['car_name' => 'Local taxi', 'slug' => 'local-taxi']);
+        $this->seed(BossTaxiCarSeeder::class);
+        $dzire = Car::query()->where('slug', 'maruti-suzuki-dzire')->sole();
+        $this->assertSame(18.0, $dzire->oneWayRate());
+        $dzire->update(['price_per_km_one_way' => 24]);
+
+        $this->seed(BossTaxiCarSeeder::class);
+
+        $this->assertDatabaseCount('cars', 5);
+        $this->assertSame('Local taxi', $existing->refresh()->car_name);
+        $this->assertSame(24.0, $dzire->refresh()->oneWayRate());
+        $this->withoutVite()->get(route('home'))->assertOk()
+            ->assertSee('Maruti Suzuki Ertiga')->assertSee('Toyota Innova Crysta')
+            ->assertSee('Force Urbania Executive')->assertSee('One-way ₹24/km')
+            ->assertSee('data-select-car="'.$dzire->id.'"', false);
+    }
 
     public function test_car_search_filters_before_paginating_in_fleet_order(): void
     {

@@ -32,6 +32,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             CarSeeder::class,
+            BossTaxiCarSeeder::class,
             BookingSeeder::class,
             TourPackageSeeder::class,
             CategorySeeder::class,

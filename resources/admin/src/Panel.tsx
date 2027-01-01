@@ -1,3 +1,5 @@
+import { CarDialog } from '@/components/car-dialog';
+import { Badge } from '@/components/ui/badge';
 import { MediaLibrary } from '@/MediaLibrary';
 import { useListing } from '@/hooks/use-listing';
 import { useState } from 'react';
@@ -49,8 +51,8 @@ export function AdminRoutes(props: PanelProps) {
 function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
     const [edit, setEdit] = useState<BookingEdit | null>(null);
     const [enquiry, setEnquiry] = useState<TourEnquiry | null>(null);
-    const [carImage, setCarImage] = useState('');
-    const [imageTarget, setImageTarget] = useState<Car | 'new' | null>(null);
+    const [editingCar, setEditingCar] = useState<Car | 'new' | null>(null);
+    const [imageTarget, setImageTarget] = useState<Car | null>(null);
     const { params, search, pagination, tableProps: listingProps } = useListing(page === 'Overview' ? 6 : 20);
     const client = useQueryClient();
     const dashboard = useResource<Dashboard>('dashboard', page === 'Overview');
@@ -96,6 +98,14 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
             return false;
         }
     }
+    async function deleteCar(car: Car) {
+        const warning = car.bookings_count ? ' Existing bookings will lose their link to this car.' : '';
+        if (!window.confirm('Delete ' + car.car_name + '?' + warning)) return;
+        if ((await write('cars/' + car.id, {}, 'DELETE')) && cars.data?.data.length === 1 && pagination.pageIndex > 0) {
+            listingProps.onPaginationChange({ ...pagination, pageIndex: pagination.pageIndex - 1 });
+        }
+    }
+
     const bookingColumns: ColumnDef<Booking>[] = [
         {
             header: 'Booking',
@@ -294,73 +304,16 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                         )}
                         {page === 'Cars' && (
                             <>
-                                <Card className="p-5">
-                                    <form
-                                        className="grid items-end gap-4 md:grid-cols-2"
-                                        onSubmit={async (e) => {
-                                            e.preventDefault();
-                                            const form = e.currentTarget;
-                                            if (await write('cars', Object.fromEntries(new FormData(form)), 'POST')) {
-                                                form.reset();
-                                                setCarImage('');
-                                            }
+                                <div className="flex justify-end">
+                                    <Button
+                                        onClick={() => {
+                                            mutation.reset();
+                                            setEditingCar('new');
                                         }}
                                     >
-                                        <label>
-                                            Car name
-                                            <input required name="car_name" />
-                                        </label>
-                                        <label>
-                                            Seats
-                                            <input required type="number" min="1" max="50" name="passengers" />
-                                        </label>
-                                        <label>
-                                            Minimum fare (₹)
-                                            <input required type="number" min="0" step=".01" name="base_fare" />
-                                        </label>
-                                        <label>
-                                            One-way (₹/km)
-                                            <input
-                                                required
-                                                type="number"
-                                                min="0"
-                                                step=".01"
-                                                name="price_per_km_one_way"
-                                            />
-                                        </label>
-                                        <label>
-                                            Round trip (₹/km)
-                                            <input required type="number" min="0" step=".01" name="price_per_km" />
-                                        </label>
-                                        <label>
-                                            Local (₹/hour)
-                                            <input required type="number" min="0" step=".01" name="price_per_hour" />
-                                        </label>
-                                        <div className="flex items-center gap-2">
-                                            <input type="hidden" name="car_image" value={carImage} />
-                                            {carImage && (
-                                                <img
-                                                    className="size-12 rounded object-cover"
-                                                    src={carImage}
-                                                    alt="Selected car"
-                                                />
-                                            )}
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                onClick={() => setImageTarget('new')}
-                                            >
-                                                {carImage ? 'Change image' : 'Choose image'}
-                                            </Button>
-                                            {carImage && (
-                                                <Button type="button" variant="ghost" onClick={() => setCarImage('')}>
-                                                    Remove
-                                                </Button>
-                                            )}
-                                        </div>
-                                        <Button>Add car</Button>
-                                    </form>
-                                </Card>
+                                        Add car
+                                    </Button>
+                                </div>
                                 <DataTable
                                     {...tableProps}
                                     label="cars"
@@ -368,28 +321,49 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                     result={cars.data}
                                     columns={[
                                         {
-                                            header: 'Car',
+                                            header: 'ID',
+                                            accessorKey: 'id',
+                                        },
+                                        {
+                                            header: 'Image',
+                                            cell: ({ row: { original: car } }) =>
+                                                car.car_image ? (
+                                                    <img
+                                                        src={car.car_image}
+                                                        alt={car.car_name}
+                                                        className="h-14 w-20 rounded-md object-contain"
+                                                    />
+                                                ) : (
+                                                    <div className="grid h-14 w-20 place-items-center rounded-md bg-muted text-muted-foreground">
+                                                        <CarFront aria-label="No image" />
+                                                    </div>
+                                                ),
+                                        },
+                                        {
+                                            header: 'Car name',
                                             cell: ({ row: { original: car } }) => (
-                                                <div className="flex items-center gap-2">
-                                                    {car.car_image && (
-                                                        <img
-                                                            src={car.car_image}
-                                                            className="size-10 rounded object-cover"
-                                                            alt=""
-                                                        />
-                                                    )}
-                                                    {car.car_name}
+                                                <div className="max-w-48 whitespace-normal">
+                                                    <strong>{car.car_name}</strong>
+                                                    <p className="text-xs text-muted-foreground">{car.car_model}</p>
                                                 </div>
                                             ),
                                         },
-                                        { header: 'Seats', accessorKey: 'passengers' },
-                                        {
-                                            header: 'One-way / km',
-                                            cell: ({ row }) => money.format(row.original.one_way_rate),
-                                        },
+                                        { header: 'Passengers', accessorKey: 'passengers' },
+                                        { header: 'Bags', accessorKey: 'bags' },
+                                        { header: 'Fuel', cell: ({ row }) => row.original.fuel_type || '—' },
+                                        { header: 'AC', cell: ({ row }) => row.original.ac_type || '—' },
                                         {
                                             header: 'Round trip / km',
                                             cell: ({ row }) => money.format(row.original.round_trip_rate),
+                                        },
+                                        {
+                                            header: 'One-way / km',
+                                            cell: ({ row: { original: car } }) => (
+                                                <Badge variant="info">
+                                                    {money.format(car.one_way_rate)}
+                                                    {!car.price_per_km_one_way && ' (auto)'}
+                                                </Badge>
+                                            ),
                                         },
                                         {
                                             header: 'Local / hour',
@@ -402,9 +376,25 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                             ),
                                         },
                                         {
+                                            header: 'Featured',
+                                            cell: ({ row }) => (
+                                                <Badge variant={row.original.is_featured ? 'info' : 'secondary'}>
+                                                    {row.original.is_featured ? 'Yes' : 'No'}
+                                                </Badge>
+                                            ),
+                                        },
+                                        {
                                             header: 'Actions',
                                             cell: ({ row: { original: car } }) => (
                                                 <RowActions label={car.car_name}>
+                                                    <DropdownMenuItem
+                                                        onSelect={() => {
+                                                            mutation.reset();
+                                                            setEditingCar(car);
+                                                        }}
+                                                    >
+                                                        Edit
+                                                    </DropdownMenuItem>
                                                     <DropdownMenuItem onSelect={() => setImageTarget(car)}>
                                                         {car.car_image ? 'Change image' : 'Choose image'}
                                                     </DropdownMenuItem>
@@ -430,6 +420,12 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                                     >
                                                         {car.status ? 'Deactivate' : 'Activate'}
                                                     </DropdownMenuItem>
+                                                    <DropdownMenuItem
+                                                        variant="destructive"
+                                                        onSelect={() => void deleteCar(car)}
+                                                    >
+                                                        Delete
+                                                    </DropdownMenuItem>
                                                 </RowActions>
                                             ),
                                         },
@@ -454,12 +450,10 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                                     </DialogHeader>
                                     <MediaLibrary
                                         onSelect={(url) => {
-                                            if (imageTarget === 'new') setCarImage(url);
-                                            else
-                                                void write('cars/' + imageTarget.id, {
-                                                    car_name: imageTarget.car_name,
-                                                    car_image: url,
-                                                });
+                                            void write('cars/' + imageTarget.id, {
+                                                car_name: imageTarget.car_name,
+                                                car_image: url,
+                                            });
                                             setImageTarget(null);
                                         }}
                                     />
@@ -468,6 +462,22 @@ function Panel({ appName, user, logout, page }: PanelProps & { page: Page }) {
                         )}
                         {page === 'Appearance' && themes.data && <Appearance themes={themes.data} />}
                     </fieldset>
+                    {editingCar && (
+                        <CarDialog
+                            car={editingCar === 'new' ? undefined : editingCar}
+                            pending={mutation.isPending}
+                            error={mutation.error?.message}
+                            onClose={() => {
+                                setEditingCar(null);
+                                mutation.reset();
+                            }}
+                            onSave={(changes) =>
+                                editingCar === 'new'
+                                    ? write('cars', changes, 'POST')
+                                    : write('cars/' + editingCar.id, changes)
+                            }
+                        />
+                    )}
                     {edit && (
                         <BookingDialog
                             {...edit}

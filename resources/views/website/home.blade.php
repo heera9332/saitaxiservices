@@ -283,34 +283,53 @@
                     <p class="text-sm text-muted-foreground">One-way, round-trip, and hourly rates.</p>
                 </div>
 
-                <div class="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     @forelse ($cars as $car)
-                        <div class="flex flex-col rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm">
-                            <div class="flex items-start justify-between gap-2">
+                        <article class="flex flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm">
+                            <div class="relative flex aspect-[2/1] items-center justify-center bg-muted/60">
+                                @if ($car->car_image)
+                                    <img src="{{ $car->car_image }}" alt="{{ $car->car_name }}" loading="lazy" class="absolute inset-0 size-full object-contain p-3" />
+                                @else
+                                    <svg aria-hidden="true" class="h-16 w-28 text-muted-foreground/50" viewBox="0 0 112 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+                                        <path d="M15 47H6V32l16-5 14-16h38l16 16 15 5v15H96M35 47h41M23 27h67M55 11v16"/>
+                                        <circle cx="25" cy="47" r="10"/><circle cx="86" cy="47" r="10"/>
+                                    </svg>
+                                @endif
+                                @if ($car->is_featured)
+                                    <span class="absolute top-3 left-3 rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground">Featured</span>
+                                @endif
+                            </div>
+                            <div class="flex flex-1 flex-col gap-4 p-5">
                                 <div>
                                     <h3 class="text-lg font-bold">{{ $car->car_name }}</h3>
-                                    <p class="mt-1 text-xs text-muted-foreground">{{ $car->passengers }} Seats &bull; {{ $car->bags }} Bags &bull; {{ $car->ac_type ?? 'AC' }}</p>
+                                    <p class="text-xs text-muted-foreground">{{ $car->car_model }}</p>
                                 </div>
-                                <span class="rounded-md bg-secondary px-2 py-1 text-xs font-semibold text-secondary-foreground">{{ $car->transmission_type ?? 'Manual' }}</span>
+                                <div class="flex flex-wrap gap-1.5 text-xs font-medium">
+                                    <span class="rounded-md border px-2 py-1">Round ₹{{ $car->roundTripRate() }}/km</span>
+                                    <span class="rounded-md bg-primary/10 px-2 py-1 text-primary">One-way ₹{{ $car->oneWayRate() }}/km</span>
+                                    <span class="rounded-md bg-secondary px-2 py-1 text-secondary-foreground">Local ₹{{ $car->hourlyRate() }}/hr</span>
+                                </div>
+                                <ul class="grid grid-cols-2 gap-2 text-sm">
+                                    <li>{{ $car->passengers }} seats</li>
+                                    <li>{{ $car->bags }} bags</li>
+                                    @foreach ([$car->transmission_type, $car->fuel_type, $car->ac_type] as $detail)
+                                        @if ($detail)
+                                            <li>{{ $detail }}</li>
+                                        @endif
+                                    @endforeach
+                                </ul>
+                                @if ($car->description)
+                                    <p class="text-sm text-muted-foreground">{{ $car->description }}</p>
+                                @endif
+                                <div class="mt-auto border-t pt-3">
+                                    <p class="mb-3 text-xs text-muted-foreground">Minimum fare ₹{{ $car->base_fare > 0 ? (float) $car->base_fare : 300 }}</p>
+                                    <div class="flex gap-2">
+                                        <button type="button" data-select-car="{{ $car->id }}" aria-label="Book {{ $car->car_name }}" class="h-10 flex-1 rounded-md bg-primary text-sm font-medium text-primary-foreground hover:opacity-90">Book car</button>
+                                        <a href="https://wa.me/919800000000?text={{ rawurlencode('I would like to enquire about the '.$car->car_name) }}" target="_blank" rel="noopener noreferrer" class="inline-flex h-10 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted">WhatsApp</a>
+                                    </div>
+                                </div>
                             </div>
-
-                            <p class="mt-3 text-sm text-muted-foreground">{{ $car->description }}</p>
-
-                            <dl class="mt-4 space-y-1.5 border-y border-border py-3 text-xs">
-                                <div class="flex justify-between"><dt class="text-muted-foreground">One-Way</dt><dd class="font-semibold">&#8377;{{ number_format($car->oneWayRate(), 0) }}/km</dd></div>
-                                <div class="flex justify-between"><dt class="text-muted-foreground">Round Trip</dt><dd class="font-semibold">&#8377;{{ number_format($car->roundTripRate(), 0) }}/km</dd></div>
-                                <div class="flex justify-between"><dt class="text-muted-foreground">Local Hourly</dt><dd class="font-semibold">&#8377;{{ number_format($car->hourlyRate(), 0) }}/hr</dd></div>
-                                <div class="flex justify-between"><dt class="text-muted-foreground">Min Base Fare</dt><dd class="font-semibold">&#8377;{{ number_format((float) ($car->base_fare ?? 300), 0) }}</dd></div>
-                            </dl>
-
-                            <button
-                                type="button"
-                                data-select-car="{{ $car->id }}"
-                                class="mt-5 inline-flex h-9 w-full items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-                            >
-                                Book {{ $car->car_name }}
-                            </button>
-                        </div>
+                        </article>
                     @empty
                         <div class="col-span-full rounded-xl border border-dashed border-border bg-card p-10 text-center text-muted-foreground">
                             Cars will appear here after running migrations and seeders on your MySQL database.
