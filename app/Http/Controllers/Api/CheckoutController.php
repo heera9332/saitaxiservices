@@ -8,12 +8,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CheckoutRequest;
 use App\Http\Resources\OrderResource;
 use App\Models\Booking;
+use App\Models\Car;
 use App\Models\Order;
 use App\Services\OrderService;
 use App\Services\RazorpayService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class CheckoutController extends Controller
@@ -29,36 +31,82 @@ class CheckoutController extends Controller
     public function store(CheckoutRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $booking = Booking::query()
-            ->where('booking_no', strtoupper((string) $validated['booking_no']))
-            ->first();
 
-        if (! $booking) {
-            return response()->json(['message' => 'Booking not found.'], Response::HTTP_NOT_FOUND);
+        if (! empty($validated['booking_no'])) {
+            $booking = Booking::query()
+                ->where('booking_no', strtoupper((string) $validated['booking_no']))
+                ->first();
+
+            if (! $booking) {
+                return response()->json(['message' => 'Booking not found.'], Response::HTTP_NOT_FOUND);
+            }
+
+            $paidOrder = Order::query()
+                ->where('booking_id', $booking->id)
+                ->where('payment_status', OrderPaymentStatus::Paid)
+                ->first();
+
+            if ($paidOrder) {
+                return response()->json([
+                    'message' => 'This booking has already been paid.',
+                    'redirect_url' => route('checkout.received', [
+                        'orderNumber' => $paidOrder->order_number,
+                        'key' => $paidOrder->order_key,
+                    ]),
+                ], Response::HTTP_CONFLICT);
+            }
+
+            $order = $this->orders->createFromBooking(
+                $booking,
+                $validated,
+                $request->user(),
+                $request->ip(),
+                $request->userAgent(),
+            );
+        } else {
+            $trip = $validated['trip'];
+            $car = Car::query()->active()->findOrFail($trip['car_id']);
+            $distanceKm = (float) ($trip['distance_km'] ?? 0);
+            $durationHours = (float) ($trip['duration_hours'] ?? 0);
+            $estimate = $car->estimateTrip($trip['trip_type'], $distanceKm, $durationHours);
+            $billing = $validated['billing'];
+            $fullName = trim($billing['first_name'].' '.($billing['last_name'] ?? ''));
+
+            $order = DB::transaction(function () use ($trip, $car, $distanceKm, $durationHours, $estimate, $billing, $fullName, $validated, $request): Order {
+                $booking = Booking::query()->create([
+                    'name' => $fullName,
+                    'phone' => $billing['phone'],
+                    'email' => $billing['email'],
+                    'pickup_location' => $trip['pickup_location'],
+                    'drop_location' => $trip['drop_location'],
+                    'ride_date' => $trip['ride_date'],
+                    'ride_time' => $trip['ride_time'] ?? null,
+                    'return_date' => $trip['return_date'] ?? null,
+                    'return_time' => $trip['return_time'] ?? null,
+                    'car_id' => $car->id,
+                    'vehicle_type' => $car->car_name,
+                    'trip_type' => $trip['trip_type'],
+                    'note' => $trip['note'] ?? ($validated['customer_note'] ?? null),
+                    'disability_status' => $trip['disability_status'] ?? 'No',
+                    'disability_note' => $trip['disability_note'] ?? null,
+                    'distance_km' => $distanceKm > 0 ? $distanceKm : null,
+                    'duration_hours' => $durationHours > 0 ? $durationHours : null,
+                    'total_distance' => $estimate['total_distance'] ?: null,
+                    'fare' => $estimate['fare'],
+                    'status' => 'pending',
+                    'payment_method' => $validated['payment_method'],
+                    'payment_status' => OrderPaymentStatus::Pending->value,
+                ]);
+
+                return $this->orders->createFromBooking(
+                    $booking,
+                    $validated,
+                    $request->user(),
+                    $request->ip(),
+                    $request->userAgent(),
+                );
+            });
         }
-
-        $paidOrder = Order::query()
-            ->where('booking_id', $booking->id)
-            ->where('payment_status', OrderPaymentStatus::Paid)
-            ->first();
-
-        if ($paidOrder) {
-            return response()->json([
-                'message' => 'This booking has already been paid.',
-                'redirect_url' => route('checkout.received', [
-                    'orderNumber' => $paidOrder->order_number,
-                    'key' => $paidOrder->order_key,
-                ]),
-            ], Response::HTTP_CONFLICT);
-        }
-
-        $order = $this->orders->createFromBooking(
-            $booking,
-            $validated,
-            $request->user(),
-            $request->ip(),
-            $request->userAgent(),
-        );
 
         $redirectUrl = route('checkout.received', [
             'orderNumber' => $order->order_number,

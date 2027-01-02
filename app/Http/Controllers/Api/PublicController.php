@@ -51,6 +51,9 @@ class PublicController extends Controller
 
         $booking = Booking::query()->create([
             ...$validated,
+            'name' => $validated['name'] ?? null,
+            'phone' => $validated['phone'] ?? null,
+            'email' => $validated['email'] ?? null,
             'vehicle_type' => $car->car_name,
             'distance_km' => $distanceKm > 0 ? $distanceKm : null,
             'duration_hours' => $durationHours > 0 ? $durationHours : null,

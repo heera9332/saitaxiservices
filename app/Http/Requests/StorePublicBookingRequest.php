@@ -15,6 +15,9 @@ class StorePublicBookingRequest extends StoreBookingRequest
     {
         return [
             ...parent::rules(),
+            'name' => ['nullable', 'string', 'max:120'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:150'],
             'ride_date' => ['required', 'date_format:Y-m-d'],
             'ride_time' => ['required_if:trip_type,round_trip', 'nullable', 'date_format:H:i'],
             'return_date' => ['exclude_unless:trip_type,round_trip', 'required', 'date_format:Y-m-d', 'after_or_equal:ride_date'],

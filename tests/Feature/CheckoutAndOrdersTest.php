@@ -8,6 +8,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\UserRole;
 use App\Models\Booking;
+use App\Models\Car;
 use App\Models\Order;
 use App\Models\User;
 use App\Support\PaymentSettings;
@@ -351,5 +352,68 @@ class CheckoutAndOrdersTest extends TestCase
 
         $this->deleteJson(route('api.admin.orders.destroy', $order))->assertNoContent();
         $this->assertDatabaseMissing('orders', ['id' => $order->id]);
+    }
+
+    public function test_home_keeps_only_step_one_and_direct_trip_checkout_creates_booking_and_order(): void
+    {
+        $this->withoutVite();
+        $car = Car::factory()->create(['status' => true, 'base_fare' => 500, 'price_per_km_one_way' => 20]);
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('id="trip-review"', false)
+            ->assertDontSee('name="phone"', false)
+            ->assertDontSee('name="email"', false)
+            ->assertSee('Continue to Checkout');
+
+        $rideDate = now('Asia/Kolkata')->addDay()->toDateString();
+
+        $this->get(route('checkout.show', [
+            'trip_type' => 'one_way',
+            'pickup_location' => 'Delhi Airport',
+            'drop_location' => 'Mathura',
+            'pickup_at' => $rideDate.'T10:00',
+            'distance_km' => 150,
+            'car_id' => $car->id,
+        ]))
+            ->assertOk()
+            ->assertSee('Delhi Airport')
+            ->assertSee('Select Car *')
+            ->assertSee('Full Name *')
+            ->assertSee('Phone Number *')
+            ->assertSee('Email *');
+
+        $res = $this->postJson(route('api.public.checkout.store'), [
+            'payment_method' => 'cod',
+            'total_amount' => 1,
+            'billing' => $this->billingPayload(),
+            'trip' => [
+                'trip_type' => 'one_way',
+                'pickup_location' => 'Delhi Airport',
+                'drop_location' => 'Mathura',
+                'ride_date' => $rideDate,
+                'ride_time' => '10:00',
+                'distance_km' => 150,
+                'car_id' => $car->id,
+                'disability_status' => 'Yes',
+                'disability_note' => 'Wheelchair assistance',
+            ],
+        ])->assertCreated()
+            ->assertJsonPath('data.status', 'on-hold')
+            ->assertJsonPath('data.total_amount', 3000);
+
+        $this->assertDatabaseHas('bookings', [
+            'name' => 'Rahul Sharma',
+            'phone' => '+91 98765 43210',
+            'email' => 'rahul@example.com',
+            'car_id' => $car->id,
+            'fare' => 3000.00,
+            'disability_note' => 'Wheelchair assistance',
+        ]);
+
+        $this->assertDatabaseHas('orders', [
+            'order_number' => $res->json('data.order_number'),
+            'total_amount' => 3000.00,
+        ]);
     }
 }

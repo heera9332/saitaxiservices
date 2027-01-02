@@ -113,11 +113,93 @@ async function openRazorpay({ razorpay, orderNumber, orderKey, verifyUrl, failUr
     instance.open();
 }
 
+function formatCurrency(value) {
+    return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0,
+    }).format(Number(value) || 0);
+}
+
+function updateCheckoutFare(form) {
+    if (form.dataset.mode !== 'trip') return;
+
+    const tripType = form.dataset.tripType || 'round_trip';
+    const carSelect = document.getElementById('car_id');
+    const distance = Math.max(parseFloat(document.getElementById('distance_km')?.value || '0') || 0, 0);
+    const hours = Math.max(parseFloat(document.getElementById('duration_hours')?.value || '0') || 0, 0);
+    const fareEl = document.getElementById('estimated-fare');
+    const subtotalEl = document.getElementById('order-subtotal');
+    const summarySubtotalEl = document.getElementById('summary-subtotal');
+    const breakdownEl = document.getElementById('fare-breakdown');
+    const summaryCarEl = document.getElementById('summary-car');
+
+    if (!carSelect || !fareEl || !breakdownEl) return;
+
+    const option = carSelect.options[carSelect.selectedIndex];
+    if (!option?.value) {
+        fareEl.textContent = formatCurrency(0);
+        if (subtotalEl) subtotalEl.textContent = formatCurrency(0);
+        if (summarySubtotalEl) summarySubtotalEl.textContent = formatCurrency(0);
+        breakdownEl.textContent = 'Select a car to estimate fare';
+        return;
+    }
+
+    if (summaryCarEl) {
+        summaryCarEl.textContent = option.textContent.trim();
+    }
+
+    if (tripType !== 'local' && !distance) {
+        fareEl.textContent = '—';
+        if (subtotalEl) subtotalEl.textContent = '—';
+        if (summarySubtotalEl) summarySubtotalEl.textContent = '—';
+        breakdownEl.textContent = 'Enter the one-way distance to calculate your fare.';
+        return;
+    }
+
+    const baseFare = parseFloat(option.dataset.baseFare || '300');
+    const oneWayRate = parseFloat(option.dataset.oneWay || '16');
+    const roundTripRate = parseFloat(option.dataset.roundTrip || '12');
+    const hourlyRate = parseFloat(option.dataset.hourly || '250');
+
+    let fare = baseFare;
+    let label = '';
+
+    if (tripType === 'round_trip') {
+        const totalDist = distance * 2;
+        fare = Math.max(baseFare, Math.round(totalDist * roundTripRate));
+        label = `${totalDist} km round trip × ${formatCurrency(roundTripRate)}/km (min ${formatCurrency(baseFare)})`;
+    } else if (tripType === 'local') {
+        const effectiveHours = hours > 0 ? hours : 1;
+        fare = Math.max(baseFare, Math.round(effectiveHours * hourlyRate));
+        label = `${effectiveHours} hrs × ${formatCurrency(hourlyRate)}/hr (min ${formatCurrency(baseFare)})`;
+    } else {
+        fare = Math.max(baseFare, Math.round(distance * oneWayRate));
+        label = `${distance} km one-way × ${formatCurrency(oneWayRate)}/km (min ${formatCurrency(baseFare)})`;
+    }
+
+    const formatted = formatCurrency(fare);
+    fareEl.textContent = formatted;
+    if (subtotalEl) subtotalEl.textContent = formatted;
+    if (summarySubtotalEl) summarySubtotalEl.textContent = formatted;
+    breakdownEl.textContent = label;
+}
+
 export function setupCheckout() {
     const form = document.getElementById('checkout-form');
     if (form) {
         const feedback = document.getElementById('checkout-feedback');
         const submitBtn = document.getElementById('checkout-submit');
+
+        if (form.dataset.mode === 'trip') {
+            document.getElementById('car_id')?.addEventListener('change', () => updateCheckoutFare(form));
+            document.getElementById('distance_km')?.addEventListener('input', () => updateCheckoutFare(form));
+            document.getElementById('duration_hours')?.addEventListener('input', () => updateCheckoutFare(form));
+            document.getElementById('disability_status')?.addEventListener('change', (event) => {
+                document.getElementById('disability-note-wrap')?.classList.toggle('hidden', event.target.value !== 'Yes');
+            });
+            updateCheckoutFare(form);
+        }
 
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
@@ -125,13 +207,15 @@ export function setupCheckout() {
             if (!submitBtn || submitBtn.disabled) return;
 
             const fd = new FormData(form);
+            const fullName = String(fd.get('full_name') || '').trim();
+            const [firstName, ...rest] = fullName.split(/\s+/);
+            const lastName = rest.join(' ') || null;
             const payload = {
-                booking_no: form.dataset.bookingNo,
                 payment_method: String(fd.get('payment_method') || 'cod'),
                 customer_note: String(fd.get('customer_note') || '').trim() || null,
                 billing: {
-                    first_name: String(fd.get('first_name') || '').trim(),
-                    last_name: String(fd.get('last_name') || '').trim() || null,
+                    first_name: firstName || '',
+                    last_name: lastName,
                     email: String(fd.get('email') || '').trim(),
                     phone: String(fd.get('phone') || '').trim(),
                     address_1: String(fd.get('address_1') || '').trim() || null,
@@ -141,6 +225,27 @@ export function setupCheckout() {
                     country: String(fd.get('country') || 'IN').trim().toUpperCase(),
                 },
             };
+
+            if (form.dataset.mode === 'trip') {
+                const tripType = form.dataset.tripType || 'round_trip';
+                payload.trip = {
+                    trip_type: tripType,
+                    pickup_location: form.dataset.pickupLocation,
+                    drop_location: form.dataset.dropLocation,
+                    ride_date: form.dataset.rideDate,
+                    ride_time: form.dataset.rideTime || null,
+                    return_date: tripType === 'round_trip' ? form.dataset.returnDate || null : null,
+                    return_time: tripType === 'round_trip' ? form.dataset.returnTime || null : null,
+                    distance_km: tripType !== 'local' && fd.get('distance_km') ? Number(fd.get('distance_km')) : null,
+                    duration_hours: tripType === 'local' && fd.get('duration_hours') ? Number(fd.get('duration_hours')) : null,
+                    car_id: fd.get('car_id') ? Number(fd.get('car_id')) : null,
+                    disability_status: String(fd.get('disability_status') || 'No'),
+                    disability_note: fd.get('disability_status') === 'Yes' ? String(fd.get('disability_note') || '').trim() || null : null,
+                    note: String(fd.get('note') || '').trim() || null,
+                };
+            } else {
+                payload.booking_no = form.dataset.bookingNo;
+            }
 
             submitBtn.disabled = true;
             submitBtn.textContent = 'Placing order…';

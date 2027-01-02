@@ -58,56 +58,6 @@ function setupThemeToggle() {
     });
 }
 
-function updateFareEstimate() {
-    const tripType = document.getElementById('trip_type')?.value || 'one_way';
-    const carSelect = document.getElementById('car_id');
-    const distance = Math.max(parseFloat(document.getElementById('distance_km')?.value || '0') || 0, 0);
-    const hours = Math.max(parseFloat(document.getElementById('duration_hours')?.value || '0') || 0, 0);
-    const fareEl = document.getElementById('estimated-fare');
-    const breakdownEl = document.getElementById('fare-breakdown');
-
-    if (!carSelect || !fareEl || !breakdownEl) {
-        return;
-    }
-
-    const option = carSelect.options[carSelect.selectedIndex];
-    if (!option?.value) {
-        fareEl.textContent = formatCurrency(0);
-        breakdownEl.textContent = 'Select a car to estimate fare';
-        return;
-    }
-
-    if (tripType !== 'local' && !distance) {
-        fareEl.textContent = '—';
-        breakdownEl.textContent = 'Enter the one-way distance to calculate your fare.';
-        return;
-    }
-
-    const baseFare = parseFloat(option.dataset.baseFare || '300');
-    const oneWayRate = parseFloat(option.dataset.oneWay || '16');
-    const roundTripRate = parseFloat(option.dataset.roundTrip || '12');
-    const hourlyRate = parseFloat(option.dataset.hourly || '250');
-
-    let fare = baseFare;
-    let label = '';
-
-    if (tripType === 'round_trip') {
-        const totalDist = distance * 2;
-        fare = Math.max(baseFare, Math.round(totalDist * roundTripRate));
-        label = `${totalDist} km round trip × ${formatCurrency(roundTripRate)}/km (min ${formatCurrency(baseFare)})`;
-    } else if (tripType === 'local') {
-        const effectiveHours = hours > 0 ? hours : 1;
-        fare = Math.max(baseFare, Math.round(effectiveHours * hourlyRate));
-        label = `${effectiveHours} hrs × ${formatCurrency(hourlyRate)}/hr (min ${formatCurrency(baseFare)})`;
-    } else {
-        fare = Math.max(baseFare, Math.round(distance * oneWayRate));
-        label = `${distance} km one-way × ${formatCurrency(oneWayRate)}/km (min ${formatCurrency(baseFare)})`;
-    }
-
-    fareEl.textContent = formatCurrency(fare);
-    breakdownEl.textContent = label;
-}
-
 function setTripType(tripType) {
     const hidden = document.getElementById('trip_type');
     if (hidden) {
@@ -125,14 +75,11 @@ function setTripType(tripType) {
 
     for (const [wrapper, input, visible] of [
         ['return-wrap', 'return_at', tripType === 'round_trip'],
-        ['distance-wrap', 'distance_km', tripType !== 'local'],
         ['duration-wrap', 'duration_hours', tripType === 'local'],
     ]) {
         document.getElementById(wrapper).classList.toggle('hidden', !visible);
         document.getElementById(input).disabled = !visible;
     }
-
-    updateFareEstimate();
 }
 
 function setupFormControls() {
@@ -153,28 +100,16 @@ function setupFormControls() {
         });
     });
 
-    document.getElementById('car_id')?.addEventListener('change', updateFareEstimate);
-    document.getElementById('distance_km')?.addEventListener('input', updateFareEstimate);
-    document.getElementById('duration_hours')?.addEventListener('input', updateFareEstimate);
-
-    document.getElementById('disability_status')?.addEventListener('change', (event) => {
-        const show = event.target.value === 'Yes';
-        document.getElementById('disability-note-wrap')?.classList.toggle('hidden', !show);
-    });
-
     document.querySelectorAll('[data-select-car]').forEach((btn) => {
         btn.addEventListener('click', () => {
-            const carSelect = document.getElementById('car_id');
+            const carInput = document.getElementById('car_id');
             const carId = btn.getAttribute('data-select-car');
-            if (carSelect && carId) {
-                carSelect.value = carId;
-                carSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            if (carInput && carId) {
+                carInput.value = carId;
                 document.getElementById('book')?.scrollIntoView({ behavior: 'smooth' });
             }
         });
     });
-
-    updateFareEstimate();
 }
 
 function showFeedback(el, type, html) {
@@ -203,158 +138,56 @@ function setupBookingForm() {
     }
 
     const calculateDistance = setupBookingMaps(form);
-    const review = document.getElementById('trip-review');
-    const details = document.getElementById('trip-details');
-    const title = document.getElementById('booking-title');
-    const edit = document.getElementById('edit-trip');
-
-    function showReview(visible) {
-        details.classList.toggle('hidden', visible);
-        review.classList.toggle('hidden', !visible);
-        review.disabled = !visible;
-        title.textContent = visible ? 'Review & Confirm Booking' : 'Book Your Ride';
-        document.getElementById('booking-step').textContent = visible ? 'Step 2 of 2' : 'Step 1 of 2';
-        submitBtn.textContent = visible ? 'Confirm Booking' : 'Review Booking →';
-        title.focus();
-        if (visible) updateFareEstimate();
-    }
-
-    edit.addEventListener('click', () => {
-        feedback.classList.add('hidden');
-        showReview(false);
-    });
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         feedback.classList.add('hidden');
         if (submitBtn.disabled) return;
+
         const fd = new FormData(form);
-        const tripType = fd.get('trip_type');
-        const pickup = fd.get('pickup_at');
-        const returnAt = fd.get('return_at');
+        const tripType = String(fd.get('trip_type') || 'round_trip');
+        const pickup = String(fd.get('pickup_at') || '');
         if (pickup <= indiaTime()) {
-            showReview(false);
             showFeedback(feedback, 'error', 'Choose a future pickup time.');
             return;
         }
 
-        if (review.disabled) {
-            if (!document.getElementById('car_id').value) {
-                showFeedback(feedback, 'error', 'No cars are currently available online. Please call to book.');
-                return;
+        if (tripType !== 'local') {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Continuing to checkout…';
+            try {
+                await calculateDistance();
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Continue to Checkout →';
             }
-            if (tripType !== 'local') {
-                submitBtn.disabled = true;
-                details.disabled = true;
-                submitBtn.textContent = 'Calculating distance…';
-                try {
-                    await calculateDistance();
-                } finally {
-                    details.disabled = false;
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'Review Booking →';
-                }
-            }
-            const format = (value) =>
-                new Date(value + '+05:30').toLocaleString('en-IN', {
-                    timeZone: 'Asia/Kolkata',
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                }) + ' IST';
-            const trip = form.querySelector('[aria-selected="true"]').textContent.trim();
-            const extra = returnAt
-                ? ' · Return ' + format(returnAt)
-                : tripType === 'local'
-                  ? ' · ' + fd.get('duration_hours') + ' hours'
-                  : '';
-            document.getElementById('review-route').textContent =
-                fd.get('pickup_location') + ' → ' + fd.get('drop_location');
-            document.getElementById('review-schedule').textContent = trip + ' · ' + format(pickup) + extra;
-            document.getElementById('review-contact').textContent = [
-                fd.get('name'),
-                fd.get('phone'),
-                fd.get('email'),
-            ].join(' · ');
-            showReview(true);
-            return;
         }
-        submitBtn.disabled = true;
-        review.disabled = true;
-        submitBtn.textContent = 'Submitting…';
-        const [rideDate, rideTime] = pickup.split('T');
-        const [returnDate, returnTime] = returnAt ? returnAt.split('T') : [null, null];
 
-        const payload = {
-            name: String(fd.get('name') || '').trim(),
-            phone: String(fd.get('phone') || '').trim(),
-            email: String(fd.get('email') || '').trim() || null,
+        const params = new URLSearchParams({
+            trip_type: tripType,
             pickup_location: String(fd.get('pickup_location') || '').trim(),
             drop_location: String(fd.get('drop_location') || '').trim(),
-            ride_date: rideDate,
-            ride_time: rideTime,
-            return_date: returnDate,
-            return_time: returnTime,
-            car_id: fd.get('car_id') ? Number(fd.get('car_id')) : null,
-            trip_type: tripType,
-            distance_km: tripType !== 'local' && fd.get('distance_km') ? Number(fd.get('distance_km')) : null,
-            duration_hours:
-                tripType === 'local' && fd.get('duration_hours') ? Number(fd.get('duration_hours')) : null,
-            disability_status: String(fd.get('disability_status') || 'No'),
-            disability_note: fd.get('disability_status') === 'Yes' ? fd.get('disability_note') : null,
-            payment_method: String(fd.get('payment_method') || 'cod'),
-            note: String(fd.get('note') || '').trim() || null,
-        };
+            pickup_at: pickup,
+        });
 
-        try {
-            const response = await fetch(form.action, {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(payload),
-            });
-
-            const json = await response.json();
-
-            if (!response.ok) {
-                const errors = json?.errors ? Object.values(json.errors).flat().join(' ') : null;
-                showFeedback(
-                    feedback,
-                    'error',
-                    escapeHtml(errors || json?.message || 'Unable to submit booking.'),
-                );
-                return;
-            }
-
-            const booking = json.data;
-            const checkoutUrl = `/checkout?booking=${encodeURIComponent(booking.booking_no)}`;
-            showFeedback(
-                feedback,
-                'success',
-                `<strong>Booking request received. Awaiting confirmation.</strong> Your booking number is <code class="rounded bg-background px-1.5 py-0.5 font-mono font-bold text-foreground">${escapeHtml(booking.booking_no)}</code>. Estimated fare: <strong>${escapeHtml(formatCurrency(booking.fare))}</strong>. <a href="${checkoutUrl}" class="mt-2 inline-flex items-center rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 sm:ml-2 sm:mt-0">Proceed to Checkout &rarr;</a>`,
-            );
-
-            const trackInput = document.getElementById('booking_no_input');
-            if (trackInput && booking.booking_no) {
-                trackInput.value = booking.booking_no;
-            }
-
-            form.reset();
-            showReview(false);
-            setTripType('round_trip');
-            document.getElementById('return_at').dispatchEvent(new Event('input'));
-            feedback.scrollIntoView({ block: 'center' });
-            document.getElementById('disability-note-wrap')?.classList.add('hidden');
-        } catch {
-            showFeedback(feedback, 'error', 'Network error while creating booking. Please try again.');
-        } finally {
-            submitBtn.disabled = false;
-            if (!review.classList.contains('hidden')) {
-                review.disabled = false;
-                submitBtn.textContent = 'Confirm Booking';
-            }
+        const returnAt = String(fd.get('return_at') || '');
+        if (tripType === 'round_trip' && returnAt) {
+            params.set('return_at', returnAt);
         }
+        const durationHours = String(fd.get('duration_hours') || '');
+        if (tripType === 'local' && durationHours) {
+            params.set('duration_hours', durationHours);
+        }
+        const distanceKm = String(form.elements.distance_km?.value || '');
+        if (tripType !== 'local' && distanceKm) {
+            params.set('distance_km', distanceKm);
+        }
+        const carId = String(form.elements.car_id?.value || '');
+        if (carId) {
+            params.set('car_id', carId);
+        }
+
+        window.location.href = `${form.action}?${params.toString()}`;
     });
 }
 
@@ -455,7 +288,6 @@ document.addEventListener('DOMContentLoaded', () => {
     setupSchedule();
     setTripType('round_trip');
     setupFormControls();
-    import('./booking-selects.tsx').then(({ setupBookingSelects }) => setupBookingSelects());
     setupBookingForm();
     setupTrackForm();
 });

@@ -136,7 +136,12 @@ class OrderService
                 isCustomerNote: true,
             );
 
+            $fullName = trim($billing['first_name'].' '.($billing['last_name'] ?? ''));
+
             $booking->update([
+                'name' => $fullName ?: $booking->name,
+                'phone' => $billing['phone'] ?: $booking->phone,
+                'email' => $billing['email'] ?: $booking->email,
                 'payment_method' => $paymentMethod,
                 'payment_status' => OrderPaymentStatus::Pending->value,
             ]);

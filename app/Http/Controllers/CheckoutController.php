@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Enums\OrderPaymentStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\TripType;
 use App\Models\Booking;
+use App\Models\Car;
 use App\Models\Order;
 use App\Support\GlobalSettings;
 use App\Support\PaymentSettings;
@@ -30,16 +32,57 @@ class CheckoutController extends Controller
                 ->first()
             : null;
 
+        $trip = $booking ? null : $this->tripFromRequest($request);
+        $cars = $trip ? Car::query()->active()->orderBy('sort_order')->get() : collect();
         $gateways = PaymentSettings::enabledGateways();
 
         return view('website.checkout', [
             ...$this->layout(),
             'booking' => $booking,
             'bookingNo' => $bookingNo,
+            'trip' => $trip,
+            'cars' => $cars,
             'existingPaidOrder' => $existingPaidOrder,
             'gateways' => $gateways,
             'currency' => PaymentSettings::get()['currency'],
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function tripFromRequest(Request $request): ?array
+    {
+        $pickup = trim($request->string('pickup_location')->toString());
+        $drop = trim($request->string('drop_location')->toString());
+        $pickupAt = trim($request->string('pickup_at')->toString());
+
+        if ($pickup === '' || $drop === '' || $pickupAt === '') {
+            return null;
+        }
+
+        $tripType = TripType::tryFrom($request->string('trip_type', 'round_trip')->toString()) ?? TripType::RoundTrip;
+        [$rideDate, $rideTime] = array_pad(explode('T', $pickupAt, 2), 2, '');
+
+        $returnAt = trim($request->string('return_at')->toString());
+        [$returnDate, $returnTime] = $returnAt !== ''
+            ? array_pad(explode('T', $returnAt, 2), 2, '')
+            : ['', ''];
+
+        return [
+            'trip_type' => $tripType->value,
+            'pickup_location' => $pickup,
+            'drop_location' => $drop,
+            'pickup_at' => $pickupAt,
+            'ride_date' => $rideDate,
+            'ride_time' => substr($rideTime, 0, 5),
+            'return_at' => $tripType === TripType::RoundTrip ? $returnAt : '',
+            'return_date' => $tripType === TripType::RoundTrip ? $returnDate : '',
+            'return_time' => $tripType === TripType::RoundTrip ? substr($returnTime, 0, 5) : '',
+            'duration_hours' => $tripType === TripType::Local ? max(1.0, (float) $request->input('duration_hours', 4)) : null,
+            'distance_km' => $tripType !== TripType::Local && $request->filled('distance_km') ? (float) $request->input('distance_km') : null,
+            'car_id' => $request->integer('car_id') ?: null,
+        ];
     }
 
     public function received(Request $request, string $orderNumber): View

@@ -44,12 +44,13 @@
 
                 <div class="lg:col-span-7">
                     <div class="rounded-xl border border-border bg-card p-6 text-card-foreground shadow-lg sm:p-7">
-                        <div class="mb-5 flex items-center justify-between gap-3">
+                        <div class="mb-5">
                             <h2 id="booking-title" tabindex="-1" class="text-xl font-bold tracking-tight">Book Your Ride</h2>
-                            <span id="booking-step" class="shrink-0 text-xs font-medium text-muted-foreground">Step 1 of 2</span>
                         </div>
-                        <form id="booking-form" data-maps-key="{{ config('services.google_maps.browser_key') }}" class="space-y-4" method="post" action="{{ route('api.public.bookings.store') }}">
+                        <form id="booking-form" data-maps-key="{{ config('services.google_maps.browser_key') }}" class="space-y-4" method="get" action="{{ route('checkout.show') }}">
                             <input type="hidden" id="trip_type" name="trip_type" value="round_trip" />
+                            <input type="hidden" id="car_id" name="car_id" value="" />
+                            <input type="hidden" id="distance_km" name="distance_km" value="" />
                             <fieldset id="trip-details" class="min-w-0 space-y-4">
                                 <div class="flex w-fit max-w-full items-center gap-0.5 rounded-lg border bg-muted p-0.5 text-xs font-medium" role="tablist" aria-label="Trip type">
                                     @foreach (['local' => 'Local', 'one_way' => 'One Way', 'round_trip' => 'Round Trip'] as $type => $label)
@@ -63,21 +64,6 @@
                                 </div>
 
                                 <div id="trip-panel" role="tabpanel" aria-labelledby="trip-round_trip" class="space-y-4">
-                                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                                        <div>
-                                            <label for="name" class="mb-1.5 block text-xs font-medium text-foreground">Full Name *</label>
-                                            <input id="name" name="name" autocomplete="name" type="text" required placeholder="Rahul Sharma" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                                        </div>
-                                        <div>
-                                            <label for="phone" class="mb-1.5 block text-xs font-medium text-foreground">Phone Number *</label>
-                                            <input id="phone" name="phone" type="tel" autocomplete="tel" required placeholder="+91 98765 43210" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                                        </div>
-                                        <div>
-                                            <label for="email" class="mb-1.5 block text-xs font-medium text-foreground">Email *</label>
-                                            <input id="email" name="email" type="email" required autocomplete="email" placeholder="rahul@example.com" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                                        </div>
-                                    </div>
-
                                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <div>
                                             <label for="pickup_location" class="mb-1.5 block text-xs font-medium text-foreground">Pickup Location *</label>
@@ -110,74 +96,6 @@
                                     </div>
                                 </div>
                             </fieldset>
-                            <fieldset id="trip-review" disabled class="hidden min-w-0 space-y-4">
-                                <div class="rounded-lg bg-muted p-4 text-sm">
-                                    <p id="review-route" class="font-semibold break-words"></p>
-                                    <p id="review-schedule" class="mt-1 text-muted-foreground"></p>
-                                    <p id="review-contact" class="mt-1 break-words"></p>
-                                    <button type="button" id="edit-trip" class="mt-3 font-medium underline underline-offset-4">Edit trip details</button>
-                                </div>
-                                <div class="grid gap-4 sm:grid-cols-2">
-                                    <div id="distance-wrap">
-                                        <label for="distance_km" class="mb-1.5 block text-xs font-medium text-foreground">Estimated one-way distance (km) *</label>
-                                        <input id="distance_km" name="distance_km" type="number" min="1" max="5000" step="0.01" required aria-describedby="distance-status" placeholder="Enter distance in km" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                                        <p id="distance-status" role="status" class="mt-1 text-xs text-muted-foreground"></p>
-                                    </div>
-                                    <div>
-                                        <label for="payment_method" class="mb-1.5 block text-xs font-medium text-foreground">Payment</label>
-                                        <select id="payment_method" name="payment_method" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                                            <option value="cod">Pay to Driver (COD)</option>
-                                            <option value="pay_now">Online payment preferred</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <label for="car_id" class="mb-1.5 block text-xs font-medium text-foreground">Select Car *</label>
-                                        <select id="car_id" name="car_id" required class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                                            @forelse ($cars as $car)
-                                                <option
-                                                    value="{{ $car->id }}"
-                                                    data-one-way="{{ $car->oneWayRate() }}"
-                                                    data-round-trip="{{ $car->roundTripRate() }}"
-                                                    data-hourly="{{ $car->hourlyRate() }}"
-                                                    data-base-fare="{{ (float) $car->base_fare > 0 ? $car->base_fare : 300 }}"
-                                                >
-                                                    {{ $car->car_name }} ({{ $car->passengers }} seats)
-                                                </option>
-                                            @empty
-                                                <option value="">No cars configured yet</option>
-                                            @endforelse
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label for="disability_status" class="mb-1.5 block text-xs font-medium text-foreground">Special Mobility Assistance?</label>
-                                        <select id="disability_status" name="disability_status" class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                                            <option value="No">No</option>
-                                            <option value="Yes">Yes (wheelchair / assistance needed)</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <div id="disability-note-wrap" class="hidden">
-                                    <label for="disability_note" class="mb-1.5 block text-xs font-medium text-foreground">Assistance Details</label>
-                                    <input id="disability_note" name="disability_note" type="text" placeholder="Folding wheelchair, senior citizen boarding help..." class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                                </div>
-
-                                <div>
-                                    <label for="note" class="mb-1.5 block text-xs font-medium text-foreground">Notes (optional)</label>
-                                    <input id="note" name="note" type="text" placeholder="Flight number, extra luggage, landmark..." class="h-10 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                                </div>
-
-                                <div class="flex items-center justify-between rounded-lg border border-border bg-muted/60 px-4 py-3">
-                                    <div>
-                                        <p class="text-xs font-medium text-muted-foreground">Estimated Total Fare</p>
-                                        <p id="fare-breakdown" class="text-[11px] text-muted-foreground">Choose car &amp; trip details</p>
-                                    </div>
-                                    <p id="estimated-fare" class="text-2xl font-bold tracking-tight text-foreground">&#8377;0</p>
-                                </div>
-                            </fieldset>
                             <div id="booking-feedback" class="hidden rounded-lg border p-3 text-sm" role="status"></div>
 
                             <button
@@ -185,7 +103,7 @@
                                 type="submit"
                                 class="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50"
                             >
-                                Review Booking →
+                                Continue to Checkout →
                             </button>
                         </form>
                     </div>

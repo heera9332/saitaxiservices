@@ -26,9 +26,10 @@ export function setupBookingMaps(form) {
     let unavailable = false;
 
     function clearDistance() {
+        if (!distance) return;
         distance.value = '';
         distance.readOnly = false;
-        status.textContent = '';
+        if (status) status.textContent = '';
     }
 
     function restoreInputs() {
@@ -79,10 +80,10 @@ export function setupBookingMaps(form) {
                 timer = setTimeout(() => resolve(null), 8000);
             });
             const km = await Promise.race([drivingDistance(), timeout]);
-            if (km > 0 && km <= 5000) {
+            if (km > 0 && km <= 5000 && distance) {
                 distance.value = Math.max(1, km).toFixed(2);
                 distance.readOnly = true;
-                status.textContent = 'Driving distance from Google Maps (minimum 1 km).';
+                if (status) status.textContent = 'Driving distance from Google Maps (minimum 1 km).';
                 return;
             }
         } catch {
@@ -90,7 +91,7 @@ export function setupBookingMaps(form) {
         } finally {
             clearTimeout(timer);
         }
-        distance.readOnly = false;
-        status.textContent = 'Route unavailable. Enter the one-way distance manually.';
+        if (distance) distance.readOnly = false;
+        if (status) status.textContent = 'Route unavailable. Enter the one-way distance manually.';
     };
 }
