@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MediaLibrary } from '@/MediaLibrary';
+import { MediaLibrary } from '@/components/media-library';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,

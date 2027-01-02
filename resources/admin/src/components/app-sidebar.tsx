@@ -31,7 +31,6 @@ export const sections = [
     { page: 'Appearance', path: '/appearance', Icon: Palette },
     { page: 'Users', path: '/users', Icon: UserRoundCog },
 ] as const;
-export type Page = (typeof sections)[number]['page'];
 type Props = { appName: string; user: User; logout: () => void };
 
 const row =

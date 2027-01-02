@@ -1,3 +1,5 @@
+import { useResource } from '@/hooks/use-admin-api';
+import { AdminPage } from '@/components/admin-page';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -7,9 +9,18 @@ import { apiRequest } from '@/lib/api';
 import { applyThemeToDocument, RADIUS_OPTIONS, TOKEN_GROUPS } from '@/lib/theme';
 import type { ThemeConfig, ThemeScope, ThemePreset, ThemeMode } from '@/types';
 
-export type Themes = Record<ThemeScope, ThemeConfig> & { presets: Record<string, ThemePreset> };
+type Themes = Record<ThemeScope, ThemeConfig> & { presets: Record<string, ThemePreset> };
 
-export function Appearance({ themes }: { themes: Themes }) {
+export default function AppearancePage() {
+    const themes = useResource<Themes>('settings/theme');
+    return (
+        <AdminPage title="Appearance" loading={themes.isFetching} error={themes.error?.message}>
+            {themes.data && <Appearance themes={themes.data} />}
+        </AdminPage>
+    );
+}
+
+function Appearance({ themes }: { themes: Themes }) {
     const client = useQueryClient();
     const [drafts, setDrafts] = useState<Partial<Record<ThemeScope, ThemeConfig>>>({});
     const [scope, setScope] = useState<ThemeScope>('admin');

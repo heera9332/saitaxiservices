@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { apiRequest } from '@/lib/api';
 
-export function SignUp({ appName }: { appName: string }) {
+export function SignUpPage({ appName }: { appName: string }) {
     const signup = useMutation({
         gcTime: 0,
         mutationFn: (fields: FormData) =>
@@ -18,8 +18,12 @@ export function SignUp({ appName }: { appName: string }) {
         <AuthCard appName={appName} title={signup.data ? 'Account created' : 'Sign up'}>
             {signup.data ? (
                 <>
-                    <p role="status" className="text-sm">{signup.data.message}</p>
-                    <Button asChild><a href="/#book">Book a ride</a></Button>
+                    <p role="status" className="text-sm">
+                        {signup.data.message}
+                    </p>
+                    <Button asChild>
+                        <a href="/#book">Book a ride</a>
+                    </Button>
                 </>
             ) : (
                 <form
@@ -46,15 +50,35 @@ export function SignUp({ appName }: { appName: string }) {
                     </label>
                     <label>
                         Password
-                        <Input name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" />
+                        <Input
+                            name="password"
+                            type="password"
+                            required
+                            minLength={8}
+                            maxLength={72}
+                            autoComplete="new-password"
+                        />
                         <span className="text-xs text-muted-foreground">Use at least 8 characters.</span>
                     </label>
                     <label>
                         Confirm password
-                        <Input name="password_confirmation" type="password" required minLength={8} maxLength={72} autoComplete="new-password" />
+                        <Input
+                            name="password_confirmation"
+                            type="password"
+                            required
+                            minLength={8}
+                            maxLength={72}
+                            autoComplete="new-password"
+                        />
                     </label>
-                    {signup.error && <p role="alert" className="text-destructive">{signup.error.message}</p>}
-                    <Button disabled={signup.isPending}>{signup.isPending ? 'Creating account…' : 'Create account'}</Button>
+                    {signup.error && (
+                        <p role="alert" className="text-destructive">
+                            {signup.error.message}
+                        </p>
+                    )}
+                    <Button disabled={signup.isPending}>
+                        {signup.isPending ? 'Creating account…' : 'Create account'}
+                    </Button>
                 </form>
             )}
         </AuthCard>
