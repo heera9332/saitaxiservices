@@ -38,6 +38,7 @@ class Category extends Model
     public function publishedPosts(): HasMany
     {
         return $this->hasMany(Post::class)
+            ->where('post_type', 'post')
             ->where('status', 'published')
             ->where(function (Builder $query): void {
                 $query->whereNull('published_at')

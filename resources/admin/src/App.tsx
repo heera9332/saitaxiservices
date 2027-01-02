@@ -11,6 +11,7 @@ import type { User } from '@/types';
 const AdminLayout = lazy(() => import('@/components/admin-layout'));
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const BookingsPage = lazy(() => import('@/pages/BookingsPage'));
+const PostsPage = lazy(() => import('@/pages/PostsPage'));
 const CarsPage = lazy(() => import('@/pages/CarsPage'));
 const TourEnquiriesPage = lazy(() => import('@/pages/TourEnquiriesPage'));
 const UsersPage = lazy(() => import('@/pages/UsersPage'));
@@ -45,6 +46,8 @@ export function App({ appName }: { appName: string }) {
                     <Route path="bookings" element={<BookingsPage />} />
                     <Route path="tour-management" element={<TourEnquiriesPage />} />
                     <Route path="cars" element={<CarsPage />} />
+                    <Route path="posts" element={<PostsPage key="post" type="post" />} />
+                    <Route path="pages" element={<PostsPage key="page" type="page" />} />
                     <Route path="users" element={<AdminUsers />} />
                     <Route path="media" element={<MediaPage />} />
                     <Route path="appearance" element={<AppearancePage />} />

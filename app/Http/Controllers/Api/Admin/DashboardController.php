@@ -37,7 +37,7 @@ class DashboardController extends Controller
                 'active_cars' => Car::query()->active()->count(),
                 'tour_packages' => TourPackage::query()->count(),
                 'tour_enquiries' => TourManagement::query()->count(),
-                'published_posts' => Post::query()->published()->count(),
+                'published_posts' => Post::query()->where('post_type', 'post')->published()->count(),
                 'confirmed_revenue' => round($totalRevenue, 2),
             ],
             'recent_bookings' => BookingResource::collection($recentBookings),

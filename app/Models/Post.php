@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
+    'post_type',
     'category_id',
     'title',
     'slug',
@@ -23,6 +24,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class Post extends Model
 {
+    public const RESERVED_SLUGS = ['admin', 'up', 'api', 'storage', 'build'];
+
     /** @use HasFactory<PostFactory> */
     use HasFactory;
 

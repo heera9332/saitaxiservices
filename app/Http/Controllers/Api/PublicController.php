@@ -27,7 +27,7 @@ class PublicController extends Controller
     {
         $cars = Car::query()->active()->orderBy('sort_order')->get();
         $tourPackages = TourPackage::query()->with(['itineraries', 'inclusions', 'exclusions'])->latest()->get();
-        $posts = Post::query()->with('category')->published()->latest('published_at')->limit(12)->get();
+        $posts = Post::query()->where('post_type', 'post')->with('category')->published()->latest('published_at')->limit(12)->get();
 
         return response()->json([
             'app_name' => config('app.name'),

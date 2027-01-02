@@ -2,6 +2,9 @@ import { Badge, type BadgeProps } from '@/components/ui/badge';
 
 const variants: Record<string, BadgeProps['variant']> = {
     active: 'success',
+    published: 'success',
+    scheduled: 'info',
+    draft: 'warning',
     completed: 'success',
     paid: 'success',
     confirmed: 'info',

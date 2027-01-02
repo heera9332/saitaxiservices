@@ -85,3 +85,20 @@ export interface DashboardStats {
     published_posts: number;
     confirmed_revenue: number;
 }
+
+export type PostCategory = { id: number; name: string; status: string };
+
+export type Post = {
+    id: number;
+    post_type: 'post' | 'page';
+    title: string;
+    slug: string;
+    category: Pick<PostCategory, 'id' | 'name'> | null;
+    status: 'draft' | 'published' | 'archived';
+    published_at: string | null;
+    excerpt: string | null;
+    content: string | null;
+    featured_image: string | null;
+    meta_title: string | null;
+    meta_description: string | null;
+};

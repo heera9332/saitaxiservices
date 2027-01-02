@@ -12,20 +12,7 @@
     @viteReactRefresh
     @vite(['resources/css/website.css', 'resources/js/website.js'])
 
-    <style id="website-theme-vars">{!! $websiteThemeCss !!}</style>
-    <script>
-        (function () {
-            try {
-                var storedMode = localStorage.getItem('sai-taxi-website-mode');
-                var defaultMode = @json($websiteTheme['mode'] ?? 'light');
-                var mode = storedMode || defaultMode;
-                var isDark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-                if (isDark) {
-                    document.documentElement.classList.add('dark');
-                }
-            } catch (e) {}
-        })();
-    </script>
+    @include('website.theme')
 </head>
 <body class="min-h-screen bg-background text-foreground antialiased">
     {{-- Header --}}
@@ -425,7 +412,7 @@
                             @if ($post->category)
                                 <span class="w-fit rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">{{ $post->category->name }}</span>
                             @endif
-                            <h3 class="mt-3 text-lg font-bold">{{ $post->title }}</h3>
+                            <h3 class="mt-3 text-lg font-bold"><a class="hover:underline" href="{{ route('content.show', $post->slug) }}">{{ $post->title }}</a></h3>
                             <p class="mt-2 text-sm text-muted-foreground">{{ $post->excerpt }}</p>
                             <a href="#book" class="mt-4 text-sm font-semibold text-primary hover:underline">Book this route &rarr;</a>
                         </article>
@@ -443,7 +430,10 @@
     <footer class="border-t border-border bg-card py-10 text-card-foreground">
         <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-sm text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
             <p>&copy; {{ date('Y') }} {{ config('app.name', 'Sai Taxi Services') }}. All rights reserved.</p>
-            <div class="flex items-center gap-5">
+            <div class="flex flex-wrap items-center gap-5">
+                @foreach ($pages as $page)
+                    <a href="{{ route('content.show', $page->slug) }}" class="hover:text-foreground">{{ $page->title }}</a>
+                @endforeach
                 <a href="#book" class="transition-colors hover:text-foreground">Book</a>
                 <a href="#fleet" class="transition-colors hover:text-foreground">Fleet</a>
                 <a href="#tours" class="transition-colors hover:text-foreground">Tours</a>

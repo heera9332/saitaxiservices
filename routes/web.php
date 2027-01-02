@@ -15,3 +15,6 @@ Route::get('/admin/reset-password', [WebsiteController::class, 'admin'])->name('
 Route::get('/admin/{any?}', [WebsiteController::class, 'admin'])
     ->where('any', '.*')
     ->name('admin');
+
+Route::get('/post/{slug}', [WebsiteController::class, 'post'])->name('posts.show');
+Route::get('/{slug}', [WebsiteController::class, 'post'])->where('slug', '[a-zA-Z0-9_-]+')->name('content.show');
