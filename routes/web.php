@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\WebsiteController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [WebsiteController::class, 'index'])->name('home');
+Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout.show');
+Route::get('/checkout/order-received/{orderNumber}', [CheckoutController::class, 'received'])->name('checkout.received');
 
 Route::redirect('/admin/sigin', '/admin/signin');
 Route::redirect('/admin/singup', '/admin/signup');

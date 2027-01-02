@@ -328,10 +328,11 @@ function setupBookingForm() {
             }
 
             const booking = json.data;
+            const checkoutUrl = `/checkout?booking=${encodeURIComponent(booking.booking_no)}`;
             showFeedback(
                 feedback,
                 'success',
-                `<strong>Booking request received. Awaiting confirmation.</strong> Your booking number is <code class="rounded bg-background px-1.5 py-0.5 font-mono font-bold text-foreground">${escapeHtml(booking.booking_no)}</code>. Estimated fare: <strong>${escapeHtml(formatCurrency(booking.fare))}</strong>.`,
+                `<strong>Booking request received. Awaiting confirmation.</strong> Your booking number is <code class="rounded bg-background px-1.5 py-0.5 font-mono font-bold text-foreground">${escapeHtml(booking.booking_no)}</code>. Estimated fare: <strong>${escapeHtml(formatCurrency(booking.fare))}</strong>. <a href="${checkoutUrl}" class="mt-2 inline-flex items-center rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 sm:ml-2 sm:mt-0">Proceed to Checkout &rarr;</a>`,
             );
 
             const trackInput = document.getElementById('booking_no_input');
@@ -446,6 +447,9 @@ function setupTrackForm() {
 
 document.addEventListener('DOMContentLoaded', () => {
     setupThemeToggle();
+    if (document.getElementById('checkout-form') || document.getElementById('retry-razorpay-box')) {
+        import('./checkout.js').then(({ setupCheckout }) => setupCheckout());
+    }
     if (!document.getElementById('booking-form')) return;
 
     setupSchedule();

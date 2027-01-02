@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class Post extends Model
 {
-    public const RESERVED_SLUGS = ['admin', 'up', 'api', 'storage', 'build'];
+    public const RESERVED_SLUGS = ['admin', 'up', 'api', 'storage', 'build', 'checkout'];
 
     /** @use HasFactory<PostFactory> */
     use HasFactory;

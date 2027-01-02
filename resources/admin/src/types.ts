@@ -116,3 +116,108 @@ export type Post = {
     meta_title: string | null;
     meta_description: string | null;
 };
+
+export type OrderStatus = 'pending' | 'processing' | 'on-hold' | 'completed' | 'cancelled' | 'refunded' | 'failed';
+export type OrderPaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
+
+export type OrderAddress = {
+    first_name: string | null;
+    last_name: string | null;
+    company: string | null;
+    address_1: string | null;
+    address_2: string | null;
+    city: string | null;
+    state: string | null;
+    postcode: string | null;
+    country: string | null;
+    email: string | null;
+    phone: string | null;
+};
+
+export type OrderMetaEntry = {
+    meta_key: string;
+    meta_value: string | null;
+};
+
+export type OrderItem = {
+    id: number;
+    item_name: string;
+    item_type: string;
+    reference_type: string | null;
+    reference_id: number | null;
+    quantity: number;
+    subtotal: number;
+    total: number;
+    subtotal_tax: number;
+    total_tax: number;
+    meta?: OrderMetaEntry[];
+};
+
+export type OrderNote = {
+    id: number;
+    author_name: string;
+    content: string;
+    is_customer_note: boolean;
+    created_at: string | null;
+};
+
+export type Order = {
+    id: number;
+    order_number: string;
+    order_key: string;
+    type: string;
+    status: OrderStatus;
+    status_label: string;
+    currency: string;
+    subtotal_amount: number;
+    discount_amount: number;
+    tax_amount: number;
+    shipping_amount: number;
+    total_amount: number;
+    booking_id: number | null;
+    booking: {
+        id: number;
+        booking_no: string;
+        status: string;
+        pickup_location: string;
+        drop_location: string;
+        ride_date: string | null;
+        ride_time: string | null;
+        trip_type: string | null;
+        vehicle_type: string | null;
+    } | null;
+    billing_email: string | null;
+    billing_address: OrderAddress | null;
+    shipping_address?: OrderAddress | null;
+    payment_method: 'cod' | 'razorpay' | 'pay_now' | null;
+    payment_method_title: string | null;
+    payment_status: OrderPaymentStatus;
+    transaction_id: string | null;
+    customer_note: string | null;
+    created_via: string;
+    date_paid_at: string | null;
+    date_completed_at: string | null;
+    created_at: string | null;
+    items?: OrderItem[];
+    meta?: OrderMetaEntry[];
+    notes?: OrderNote[];
+};
+
+export type PaymentSettings = {
+    currency: string;
+    cod: {
+        enabled: boolean;
+        title: string;
+        description: string;
+    };
+    razorpay: {
+        enabled: boolean;
+        title: string;
+        description: string;
+        key_id: string;
+        has_key_secret: boolean;
+        has_webhook_secret: boolean;
+        sandbox: boolean;
+        webhook_url: string;
+    };
+};

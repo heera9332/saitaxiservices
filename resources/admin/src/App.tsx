@@ -11,6 +11,8 @@ import type { User } from '@/types';
 const AdminLayout = lazy(() => import('@/components/admin-layout'));
 const DashboardPage = lazy(() => import('@/pages/DashboardPage'));
 const BookingsPage = lazy(() => import('@/pages/BookingsPage'));
+const OrdersPage = lazy(() => import('@/pages/OrdersPage'));
+const PaymentSettingsPage = lazy(() => import('@/pages/PaymentSettingsPage'));
 const CategoriesPage = lazy(() => import('@/pages/CategoriesPage'));
 const PostsPage = lazy(() => import('@/pages/PostsPage'));
 const CarsPage = lazy(() => import('@/pages/CarsPage'));
@@ -46,6 +48,7 @@ export function App({ appName }: { appName: string }) {
                 <Route element={<RequireStaff appName={appName} />}>
                     <Route index element={<DashboardPage />} />
                     <Route path="bookings" element={<BookingsPage />} />
+                    <Route path="orders" element={<OrdersPage />} />
                     <Route path="tour-management" element={<TourEnquiriesPage />} />
                     <Route path="cars" element={<CarsPage />} />
                     <Route path="categories" element={<CategoriesPage />} />
@@ -54,6 +57,7 @@ export function App({ appName }: { appName: string }) {
                     <Route path="users" element={<AdminUsers />} />
                     <Route path="media" element={<MediaPage />} />
                     <Route path="settings/global" element={<GlobalSettingsPage />} />
+                    <Route path="settings/payments" element={<PaymentSettingsPage />} />
                     <Route path="appearance" element={<AppearancePage />} />
                     <Route path="vehicles" element={<Navigate to="/cars" replace />} />
                     <Route path="drivers" element={<Navigate to="/bookings" replace />} />

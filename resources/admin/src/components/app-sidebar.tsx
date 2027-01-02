@@ -5,6 +5,8 @@ import {
     CarTaxiFront,
     LayoutDashboard,
     CalendarDays,
+    CreditCard,
+    ShoppingBag,
     Users,
     UserRoundCog,
     Palette,
@@ -38,6 +40,8 @@ export const sections = [
     { page: 'Pages', path: '/pages', Icon: FileText },
     { page: 'Global Settings', path: '/settings/global', Icon: Settings },
     { page: 'Categories', path: '/categories', Icon: FolderTree },
+    { page: 'Orders', path: '/orders', Icon: ShoppingBag },
+    { page: 'Payments', path: '/settings/payments', Icon: CreditCard },
 ] as const;
 type Props = { appName: string; user: User; logout: () => void };
 
@@ -137,6 +141,7 @@ function Navigation({
                 {!compact && <p className="px-2 py-2 text-xs font-medium opacity-70">Operations</p>}
                 {link(sections[0])}
                 {link(sections[1])}
+                {link(sections[11])}
                 {compact ? (
                     <>
                         {link(sections[2])}
@@ -164,6 +169,7 @@ function Navigation({
                 {link(sections[4])}
                 {!compact && <p className="mt-4 px-2 py-2 text-xs font-medium opacity-70">Settings</p>}
                 {link(sections[9])}
+                {link(sections[12])}
                 {user.role === 'admin' && link(sections[6])}
                 {link(sections[5])}
             </nav>
