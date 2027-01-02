@@ -15,7 +15,12 @@ class GlobalSettingsTest extends TestCase
     public function test_selected_home_and_blog_use_the_shared_website_layout(): void
     {
         $this->withoutVite();
-        $home = Post::factory()->create(['post_type' => 'page', 'content' => '## Our taxi service']);
+        $home = Post::factory()->create([
+            'post_type' => 'page',
+            'content' => '## Our taxi service',
+            'meta_title' => 'Home SEO Title',
+            'meta_description' => 'Home SEO Description',
+        ]);
         $blog = Post::factory()->create(['post_type' => 'page', 'slug' => 'news']);
         $post = Post::factory()->create(['content' => '![Our cab](/storage/cab.jpg)']);
         $selection = ['home_page_id' => $home->id, 'blog_page_id' => $blog->id];
@@ -23,18 +28,31 @@ class GlobalSettingsTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))
             ->putJson(route('api.admin.global.update'), $selection)->assertOk()->assertJson($selection);
         $this->getJson(route('api.admin.global.show'))->assertOk()->assertJson($selection)->assertJsonCount(2, 'pages');
-        $this->get('/')->assertOk()->assertSee('<h2>Our taxi service</h2>', false)
-            ->assertSee('href="'.route('home', ['booking' => 1]).'#book"', false)
-            ->assertDontSee('id="booking-form"', false);
+        $this->get('/')->assertOk()
+            ->assertViewIs('website.home')
+            ->assertSee('id="booking-form"', false)
+            ->assertDontSee('<h2>Our taxi service</h2>', false)
+            ->assertSee('<title>Home SEO Title</title>', false)
+            ->assertSee('<meta name="description" content="Home SEO Description">', false)
+            ->assertSee('<link rel="canonical" href="'.route('home').'">', false)
+            ->assertSee('href="'.route('home').'#book"', false);
         $this->get('/'.$home->slug)->assertRedirect(route('home'));
-        $this->get('/?booking=1')->assertOk()->assertSee('id="booking-form"', false);
         $this->get('/news')->assertOk()->assertSee($post->title)->assertSee(route('content.show', $post->slug));
         $this->get('/'.$post->slug)->assertOk()->assertSee('id="theme-toggle"', false)
             ->assertSee('Fleet & Rates')->assertSee('Admin Login')->assertSee($blog->title)
             ->assertSee('src="/storage/cab.jpg"', false);
 
+        $home->update(['status' => 'draft']);
+        $this->get('/')->assertNotFound();
+        $this->get('/'.$home->slug)->assertNotFound();
+
+        $home->update(['status' => 'published', 'published_at' => now()->addHour()]);
+        $this->get('/')->assertNotFound();
+
         $home->delete();
-        $this->get('/')->assertOk()->assertSee('id="booking-form"', false);
+        $this->get('/')->assertOk()
+            ->assertSee('id="booking-form"', false)
+            ->assertDontSee('<title>Home SEO Title</title>', false);
         $this->getJson(route('api.admin.global.show'))->assertJsonPath('home_page_id', null);
         $this->putJson(route('api.admin.global.update'), ['home_page_id' => null, 'blog_page_id' => null])->assertOk();
         $this->get('/news')->assertOk()->assertDontSee($post->title);

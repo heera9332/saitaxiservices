@@ -340,13 +340,13 @@
                 </div>
 
                 <div class="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    @forelse ($posts as $post)
+                    @forelse ($posts as $article)
                         <article class="flex flex-col rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm">
-                            @if ($post->category)
-                                <span class="w-fit rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">{{ $post->category->name }}</span>
+                            @if ($article->category)
+                                <span class="w-fit rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">{{ $article->category->name }}</span>
                             @endif
-                            <h3 class="mt-3 text-lg font-bold"><a class="hover:underline" href="{{ route('content.show', $post->slug) }}">{{ $post->title }}</a></h3>
-                            <p class="mt-2 text-sm text-muted-foreground">{{ $post->excerpt }}</p>
+                            <h3 class="mt-3 text-lg font-bold"><a class="hover:underline" href="{{ route('content.show', $article->slug) }}">{{ $article->title }}</a></h3>
+                            <p class="mt-2 text-sm text-muted-foreground">{{ $article->excerpt }}</p>
                             <a href="#book" class="mt-4 text-sm font-semibold text-primary hover:underline">Book this route &rarr;</a>
                         </article>
                     @empty

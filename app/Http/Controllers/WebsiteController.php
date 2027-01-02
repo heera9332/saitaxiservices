@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Car;
 use App\Models\Post;
+use App\Models\Setting;
 use App\Models\TourPackage;
 use App\Support\GlobalSettings;
 use App\Support\ThemeSettings;
@@ -15,18 +16,21 @@ use Illuminate\Support\Collection;
 
 class WebsiteController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): View
     {
         try {
+            $rawHomePageId = Setting::getValue('global', [])['home_page_id'] ?? null;
             $settings = GlobalSettings::get();
+            $home = $rawHomePageId
+                ? Post::query()->where('post_type', 'page')->find($rawHomePageId)
+                : null;
         } catch (QueryException) {
             $settings = ['pages' => collect(), 'home_page_id' => null, 'blog_page_id' => null];
+            $home = null;
         }
 
-        if ($settings['home_page_id'] && ! $request->boolean('booking')) {
-            $home = Post::query()->published()->where('post_type', 'page')->findOrFail($settings['home_page_id']);
-
-            return $this->renderContent($home, $settings);
+        if ($home && $home->id !== $settings['home_page_id']) {
+            abort(404);
         }
 
         try {
@@ -44,6 +48,8 @@ class WebsiteController extends Controller
             'cars' => $cars,
             'tourPackages' => $tourPackages,
             'posts' => $posts,
+            'post' => $home,
+            'blogPosts' => null,
         ]);
     }
 
@@ -69,7 +75,11 @@ class WebsiteController extends Controller
                 ->paginate(10, ['id', 'title', 'slug', 'excerpt', 'featured_image', 'published_at'])
             : null;
 
-        return view('website.post', [
+        $views = $post->post_type === 'page'
+            ? ["website.pages.{$post->slug}", 'website.post']
+            : ['website.post'];
+
+        return view()->first($views, [
             ...$this->layout($settings),
             'post' => $post,
             'blogPosts' => $blogPosts,
@@ -83,7 +93,7 @@ class WebsiteController extends Controller
     private function layout(array $settings): array
     {
         $blog = $settings['pages']->firstWhere('id', $settings['blog_page_id']);
-        $bookingUrl = route('home', $settings['home_page_id'] ? ['booking' => 1] : []);
+        $bookingUrl = route('home');
 
         return [
             'pages' => $settings['pages'],

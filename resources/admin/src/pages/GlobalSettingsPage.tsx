@@ -76,7 +76,7 @@ export default function GlobalSettingsPage() {
                                 </select>
                                 <span className="font-normal text-muted-foreground">
                                     {home
-                                        ? 'Visitors see this page at the site root. Book a Cab still opens the booking form.'
+                                        ? 'Uses this published page’s SEO metadata on the homepage.'
                                         : 'Published posts appear below this page’s content, newest first.'}
                                 </span>
                             </label>

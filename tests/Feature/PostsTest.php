@@ -6,11 +6,52 @@ use App\Enums\UserRole;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PostsTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    public function test_static_templates_use_published_page_data_and_metadata(): void
+    {
+        $this->withoutVite();
+        $views = Storage::fake('views');
+        $views->put('website/pages/airport-transfer.blade.php', <<<'BLADE'
+            @extends('website.layout')
+            @section('metadata')
+                <title>Static title</title>
+                <meta name="description" content="Static description">
+            @endsection
+            @section('content')
+                <h1>Static heading</h1>
+                <p>Static section content</p>
+            @endsection
+            BLADE);
+        view()->addLocation($views->path(''));
+
+        $this->get('/airport-transfer')->assertNotFound();
+
+        $page = Post::factory()->create([
+            'post_type' => 'page', 'slug' => 'airport-transfer', 'status' => 'draft',
+            'title' => 'Airport transfers', 'content' => 'Meet your driver at arrivals.',
+            'meta_title' => 'Airport taxis', 'meta_description' => 'Pickup & drop-off',
+        ]);
+        $this->get('/airport-transfer')->assertNotFound();
+
+        $page->update(['status' => 'published']);
+        $this->get('/airport-transfer')->assertOk()->assertViewIs('website.pages.airport-transfer')
+            ->assertSee('<title>Airport taxis</title>', false)
+            ->assertSee('<meta name="description" content="Pickup &amp; drop-off">', false)
+            ->assertSee('<link rel="canonical" href="'.route('content.show', $page->slug).'">', false)
+            ->assertDontSee('Static title')->assertDontSee('Static description')
+            ->assertSee('<h1>Static heading</h1>', false)->assertSee('Static section content')
+            ->assertDontSee('Meet your driver at arrivals.');
+        $this->get('/post/airport-transfer')->assertNotFound();
+
+        $page->update(['post_type' => 'post']);
+        $this->get('/airport-transfer')->assertOk()->assertViewIs('website.post')->assertSee($page->title);
+    }
 
     public function test_staff_can_create_edit_publish_and_remove_a_page(): void
     {

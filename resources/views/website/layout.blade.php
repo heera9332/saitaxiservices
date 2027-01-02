@@ -3,11 +3,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    @section('metadata')
-    <meta name="description" content="Sai Taxi Services — Reliable 24/7 one-way, round-trip, local hourly cabs and curated tour packages with transparent fares.">
-    <title>{{ config('app.name', 'Sai Taxi Services') }} — Reliable 24/7 Taxi &amp; Tour Booking</title>
-
-    @show
+    @isset($post)
+        <title>{{ $post->meta_title ?: $post->title.' | '.config('app.name') }}</title>
+        <meta name="description" content="{{ $post->meta_description ?: $post->excerpt }}">
+        <link rel="canonical" href="{{ $post->id === $homePageId ? route('home') : ($blogPosts ? $blogPosts->url($blogPosts->currentPage()) : route('content.show', $post->slug)) }}">
+    @else
+        <meta name="description" content="Sai Taxi Services — Reliable 24/7 one-way, round-trip, local hourly cabs and curated tour packages with transparent fares.">
+        <title>{{ config('app.name', 'Sai Taxi Services') }} — Reliable 24/7 Taxi &amp; Tour Booking</title>
+    @endisset
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet" />
@@ -37,7 +40,7 @@
                 <a href="{{ $bookingUrl }}#fleet" class="transition-colors hover:text-foreground">Fleet &amp; Rates</a>
                 <a href="{{ $bookingUrl }}#tours" class="transition-colors hover:text-foreground">Tour Packages</a>
                 <a href="{{ $bookingUrl }}#track" class="transition-colors hover:text-foreground">Track Ride</a>
-                <a href="{{ $blogUrl }}" class="transition-colors hover:text-foreground">Routes &amp; Blog</a>
+                <a href="{{ $blogUrl }}" class="transition-colors hover:text-foreground">Blogs</a>
             </nav>
 
             <div class="flex items-center gap-2">

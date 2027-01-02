@@ -1,13 +1,7 @@
 @extends('website.layout')
 
-@section('metadata')
-    <title>{{ $post->meta_title ?: $post->title.' | '.config('app.name') }}</title>
-    <meta name="description" content="{{ $post->meta_description ?: $post->excerpt }}">
-    <link rel="canonical" href="{{ $post->id === $homePageId ? route('home') : ($blogPosts ? $blogPosts->url($blogPosts->currentPage()) : route('content.show', $post->slug)) }}">
-@endsection
-
 @section('content')
-    <main class="mx-auto max-w-4xl px-5 py-12 sm:py-16">
+    <main class="mx-auto max-w-6xl px-5 py-12 sm:py-16">
         <article class="space-y-6 wrap-anywhere">
             @if ($post->post_type === 'post' && $post->published_at)
                 <time class="text-sm text-muted-foreground" datetime="{{ $post->published_at->toAtomString() }}">{{ $post->published_at->format('M j, Y') }}</time>
