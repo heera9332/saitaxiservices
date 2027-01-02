@@ -82,6 +82,24 @@ function setTripType(tripType) {
     }
 }
 
+function setupMobileMenu() {
+    const toggle = document.getElementById('mobile-menu-toggle');
+    const menu = document.getElementById('mobile-nav');
+    if (!toggle || !menu) return;
+
+    toggle.addEventListener('click', () => {
+        const isOpen = !menu.classList.toggle('hidden');
+        toggle.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    menu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+            menu.classList.add('hidden');
+            toggle.setAttribute('aria-expanded', 'false');
+        });
+    });
+}
+
 function setupFormControls() {
     const tabs = document.querySelectorAll('[data-trip-tab]');
     tabs.forEach((tab, index) => {
@@ -108,6 +126,23 @@ function setupFormControls() {
                 carInput.value = carId;
                 document.getElementById('book')?.scrollIntoView({ behavior: 'smooth' });
             }
+        });
+    });
+
+    document.querySelectorAll('[data-prefill-trip]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const tripType = btn.getAttribute('data-prefill-trip');
+            if (tripType) {
+                setTripType(tripType);
+            }
+            const from = btn.getAttribute('data-prefill-from');
+            const to = btn.getAttribute('data-prefill-to');
+            const pickupInput = document.getElementById('pickup_location');
+            const dropInput = document.getElementById('drop_location');
+            if (from && pickupInput) pickupInput.value = from;
+            if (to && dropInput) dropInput.value = to;
+            document.getElementById('book')?.scrollIntoView({ behavior: 'smooth' });
+            pickupInput?.focus({ preventScroll: true });
         });
     });
 }
@@ -280,6 +315,7 @@ function setupTrackForm() {
 
 document.addEventListener('DOMContentLoaded', () => {
     setupThemeToggle();
+    setupMobileMenu();
     if (document.getElementById('checkout-form') || document.getElementById('retry-razorpay-box')) {
         import('./checkout.js').then(({ setupCheckout }) => setupCheckout());
     }
