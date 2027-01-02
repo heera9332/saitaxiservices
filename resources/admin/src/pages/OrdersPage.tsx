@@ -20,10 +20,10 @@ export default function OrdersPage() {
 
     return (
         <AdminPage title="Orders" loading={orders.isFetching} error={orders.error?.message}>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
                 <select
                     aria-label="Filter by order status"
-                    className="rounded-md border bg-background p-2"
+                    className="w-full rounded-md border bg-background p-2 sm:w-auto"
                     value={status}
                     onChange={(event) => {
                         setStatus(event.target.value);
@@ -41,7 +41,7 @@ export default function OrdersPage() {
                 </select>
                 <select
                     aria-label="Filter by payment method"
-                    className="rounded-md border bg-background p-2"
+                    className="w-full rounded-md border bg-background p-2 sm:w-auto"
                     value={paymentMethod}
                     onChange={(event) => {
                         setPaymentMethod(event.target.value);
