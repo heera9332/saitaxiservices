@@ -101,4 +101,74 @@ class GlobalSettingsTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => UserRole::Customer]))
             ->putJson(route('api.admin.global.update'), ['home_page_id' => null, 'blog_page_id' => null])->assertForbidden();
     }
+
+    public function test_admin_can_update_company_settings_and_website_renders_them(): void
+    {
+        $this->withoutVite();
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+
+        $this->actingAs($admin)
+            ->getJson(route('api.admin.global.show'))
+            ->assertOk()
+            ->assertJsonStructure(['company' => ['name', 'phone', 'whatsapp', 'email', 'address', 'social', 'locations', 'services', 'routes', 'benefits', 'faqs']]);
+
+        $this->putJson(route('api.admin.global.update'), [
+            'home_page_id' => null,
+            'blog_page_id' => null,
+            'company' => [
+                'name' => 'Sai Express Cabs',
+                'tagline' => 'Fast and safe intercity taxis.',
+                'phone' => '+91 91111 22222',
+                'whatsapp' => '919111122222',
+                'email' => 'care@saiexpress.in',
+                'address' => 'Station Road, Mathura',
+                'city' => 'Mathura',
+                'region' => 'Uttar Pradesh',
+                'country' => 'IN',
+                'social' => [
+                    'facebook' => 'https://facebook.com/saiexpress',
+                    'instagram' => '',
+                    'twitter' => '',
+                ],
+                'locations' => ['Mathura', 'Lucknow'],
+                'services' => [
+                    ['icon' => 'plane', 'title' => 'VIP Airport Drop', 'description' => 'Prompt pickups.', 'trip_type' => 'one_way'],
+                ],
+                'routes' => [
+                    ['from' => 'Lucknow', 'to' => 'Ayodhya', 'distance' => '~135 km', 'duration' => '~2.5 hrs', 'trip_type' => 'one_way'],
+                ],
+                'benefits' => [
+                    ['icon' => 'shield-check', 'title' => 'GPS Tracked Rides', 'description' => 'Safe travel.'],
+                ],
+                'faqs' => [
+                    ['question' => 'Do you accept UPI?', 'answer' => 'Yes, via Razorpay.'],
+                ],
+            ],
+        ])->assertOk()
+            ->assertJsonPath('company.name', 'Sai Express Cabs')
+            ->assertJsonPath('company.phone_href', '+919111122222');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Sai Express Cabs')
+            ->assertSee('+91 91111 22222')
+            ->assertSee('care@saiexpress.in')
+            ->assertSee('Station Road, Mathura')
+            ->assertSee('VIP Airport Drop')
+            ->assertSee('Lucknow')
+            ->assertSee('Ayodhya')
+            ->assertSee('GPS Tracked Rides')
+            ->assertSee('Do you accept UPI?');
+
+        $this->putJson(route('api.admin.global.update'), [
+            'home_page_id' => null,
+            'blog_page_id' => null,
+            'company' => [
+                'name' => 'Sai Express Cabs',
+                'phone' => '+91 91111 22222',
+                'email' => 'not-an-email',
+                'social' => ['facebook' => 'bad-url'],
+            ],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['company.email', 'company.social.facebook']);
+    }
 }

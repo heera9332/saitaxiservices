@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 @php
-    $company = config('company');
-    $brandName = config('app.name', $company['name']);
+    $company = \App\Support\CompanySettings::get();
+    $brandName = $company['name'] ?: config('app.name', 'Sai Taxi Service');
     $whatsappHref = 'https://wa.me/'.preg_replace('/\D+/', '', (string) $company['whatsapp']).'?text='.rawurlencode('Hello '.$brandName.', I would like to book a taxi.');
     $structuredData = [
         '@context' => 'https://schema.org',
