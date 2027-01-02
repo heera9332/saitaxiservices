@@ -40,6 +40,7 @@ Route::prefix('admin')->name('api.admin.')->group(function (): void {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+        Route::get('/bookings/options', [BookingController::class, 'options'])->name('bookings.options');
         Route::apiResource('bookings', BookingController::class);
         Route::apiResource('orders', OrderController::class)->except(['store']);
         Route::post('/orders/{order}/notes', [OrderController::class, 'storeNote'])->name('orders.notes.store');

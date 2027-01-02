@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -8,11 +10,13 @@ import {
     DialogTitle,
     DialogClose,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import type { Booking } from '@/types';
+import { apiRequest } from '@/lib/api';
+import type { Booking, User } from '@/types';
 
 export type BookingEdit = { booking: Booking; field: 'status' | 'driver' };
+
+type DriverOption = Pick<User, 'id' | 'name' | 'email' | 'phone'>;
 
 type BookingDialogProps = BookingEdit & {
     pending: boolean;
@@ -23,6 +27,16 @@ type BookingDialogProps = BookingEdit & {
 
 export function BookingDialog({ booking, field, pending, error, onClose, onSave }: BookingDialogProps) {
     const editingStatus = field === 'status';
+    const [selectedDriverId, setSelectedDriverId] = useState(booking.driver_id ? String(booking.driver_id) : 'none');
+
+    const options = useQuery({
+        queryKey: ['admin', 'bookings', 'options'],
+        enabled: !editingStatus,
+        queryFn: ({ signal }) =>
+            apiRequest<{ customers: DriverOption[]; drivers: DriverOption[] }>('/admin/bookings/options', { signal }),
+    });
+    const drivers = options.data?.drivers ?? [];
+
     return (
         <Dialog
             open
@@ -40,15 +54,22 @@ export function BookingDialog({ booking, field, pending, error, onClose, onSave 
                               : 'Assign driver'}
                     </DialogTitle>
                     <DialogDescription>
-                        {booking.booking_no} · {booking.name}
+                        {booking.booking_no} · {booking.name || 'No customer'}
                     </DialogDescription>
                 </DialogHeader>
                 <form
                     className="grid gap-4"
                     onSubmit={async (event) => {
                         event.preventDefault();
-                        const changes = Object.fromEntries(new FormData(event.currentTarget));
-                        if (await onSave(changes)) onClose();
+                        if (editingStatus) {
+                            const changes = Object.fromEntries(new FormData(event.currentTarget));
+                            if (await onSave(changes)) onClose();
+                            return;
+                        }
+                        const payload = {
+                            driver_id: selectedDriverId !== 'none' ? Number(selectedDriverId) : null,
+                        };
+                        if (await onSave(payload)) onClose();
                     }}
                 >
                     {editingStatus ? (
@@ -68,27 +89,31 @@ export function BookingDialog({ booking, field, pending, error, onClose, onSave 
                             </Select>
                         </label>
                     ) : (
-                        <>
-                            <label>
-                                Driver name
-                                <Input
-                                    name="driver_name"
-                                    maxLength={120}
-                                    defaultValue={booking.driver_name ?? ''}
-                                    disabled={pending}
-                                />
-                            </label>
-                            <label>
-                                Driver phone
-                                <Input
-                                    type="tel"
-                                    name="driver_phone"
-                                    maxLength={30}
-                                    defaultValue={booking.driver_phone ?? ''}
-                                    disabled={pending}
-                                />
-                            </label>
-                        </>
+                        <label className="grid gap-1.5">
+                            Driver
+                            <Select value={selectedDriverId} onValueChange={setSelectedDriverId} disabled={pending}>
+                                <SelectTrigger className="w-full" aria-label="Driver">
+                                    <SelectValue placeholder="Select a driver" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">Unassigned</SelectItem>
+                                    {drivers.map((driver) => (
+                                        <SelectItem key={driver.id} value={String(driver.id)}>
+                                            {driver.name}
+                                            {driver.phone ? ` (${driver.phone})` : ''}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            {!drivers.length && (
+                                <span className="text-xs text-muted-foreground">
+                                    {options.isPending
+                                        ? 'Loading drivers…'
+                                        : (options.error?.message ??
+                                          'Create a user with role "driver" under Users first.')}
+                                </span>
+                            )}
+                        </label>
                     )}
                     {error && (
                         <p role="alert" className="text-sm text-destructive">

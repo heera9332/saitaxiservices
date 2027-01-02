@@ -23,7 +23,10 @@ export function useAdminMutation() {
         onSuccess: async (_, { path }) => {
             const group = path.split('/')[0];
             if (group === 'users') {
-                await client.invalidateQueries({ queryKey: ['admin', 'users'] });
+                await Promise.all([
+                    client.invalidateQueries({ queryKey: ['admin', 'users'] }),
+                    client.invalidateQueries({ queryKey: ['admin', 'bookings', 'options'] }),
+                ]);
                 if (path === 'users/' + user.id) await client.invalidateQueries({ queryKey: ['profile'] });
                 return;
             }

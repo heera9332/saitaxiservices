@@ -38,7 +38,7 @@ export const sections = [
     { page: 'Users', path: '/users', Icon: UserRoundCog },
     { page: 'Posts', path: '/posts', Icon: Newspaper },
     { page: 'Pages', path: '/pages', Icon: FileText },
-    { page: 'Global Settings', path: '/settings/global', Icon: Settings },
+    { page: 'Global', path: '/settings/global', Icon: Settings },
     { page: 'Categories', path: '/categories', Icon: FolderTree },
     { page: 'Orders', path: '/orders', Icon: ShoppingBag },
     { page: 'Payments', path: '/settings/payments', Icon: CreditCard },

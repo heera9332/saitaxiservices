@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 
 #[Fillable([
     'booking_no',
+    'customer_id',
     'name',
     'phone',
     'email',
@@ -26,6 +27,7 @@ use Illuminate\Support\Str;
     'return_time',
     'car_id',
     'vehicle_type',
+    'driver_id',
     'driver_name',
     'driver_phone',
     'trip_type',
@@ -89,6 +91,26 @@ class Booking extends Model
     public function car(): BelongsTo
     {
         return $this->belongsTo(Car::class);
+    }
+
+    /**
+     * Customer user linked to this booking.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'customer_id');
+    }
+
+    /**
+     * Assigned driver user for this booking.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function driver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'driver_id');
     }
 
     /**

@@ -21,6 +21,7 @@ class BookingResource extends JsonResource
         return [
             'id' => $this->id,
             'booking_no' => $this->booking_no,
+            'customer_id' => $this->customer_id,
             'name' => $this->name,
             'phone' => $this->phone,
             'email' => $this->email,
@@ -36,6 +37,7 @@ class BookingResource extends JsonResource
                 'car_name' => $this->car->car_name,
             ] : null),
             'vehicle_type' => $this->vehicle_type,
+            'driver_id' => $this->driver_id,
             'driver_name' => $this->driver_name,
             'driver_phone' => $this->driver_phone,
             'trip_type' => $this->trip_type?->value,

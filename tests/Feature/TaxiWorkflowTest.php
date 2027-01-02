@@ -170,4 +170,64 @@ class TaxiWorkflowTest extends TestCase
 
         $this->assertDatabaseCount('bookings', 0);
     }
+
+    public function test_admin_booking_options_and_assignment_use_customer_and_driver_users(): void
+    {
+        $dispatcher = User::factory()->create(['role' => UserRole::Dispatcher]);
+        $customer = User::factory()->create(['role' => UserRole::Customer, 'name' => 'Karan Mehta', 'phone' => '9999911111']);
+        $driver = User::factory()->create(['role' => UserRole::Driver, 'name' => 'Suresh Yadav', 'phone' => '8888822222']);
+        $car = Car::factory()->create(['status' => true, 'base_fare' => 500, 'price_per_km_one_way' => 20]);
+
+        $this->getJson(route('api.admin.bookings.options'))->assertUnauthorized();
+        $this->actingAs($customer)->getJson(route('api.admin.bookings.options'))->assertForbidden();
+
+        $this->actingAs($dispatcher)
+            ->getJson(route('api.admin.bookings.options'))
+            ->assertOk()
+            ->assertJsonCount(1, 'customers')
+            ->assertJsonPath('customers.0.id', $customer->id)
+            ->assertJsonCount(1, 'drivers')
+            ->assertJsonPath('drivers.0.id', $driver->id);
+
+        // Wrong role IDs are rejected
+        $this->postJson(route('api.admin.bookings.store'), [
+            'customer_id' => $driver->id,
+            'driver_id' => $customer->id,
+            'pickup_location' => 'Station',
+            'drop_location' => 'Hotel',
+            'ride_date' => now('Asia/Kolkata')->addDay()->toDateString(),
+            'trip_type' => 'one_way',
+            'car_id' => $car->id,
+            'distance_km' => 20,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['customer_id', 'driver_id']);
+
+        $booking = $this->postJson(route('api.admin.bookings.store'), [
+            'customer_id' => $customer->id,
+            'pickup_location' => 'Station',
+            'drop_location' => 'Hotel',
+            'ride_date' => now('Asia/Kolkata')->addDay()->toDateString(),
+            'trip_type' => 'one_way',
+            'car_id' => $car->id,
+            'distance_km' => 20,
+        ])->assertCreated()
+            ->assertJsonPath('data.customer_id', $customer->id)
+            ->assertJsonPath('data.name', 'Karan Mehta')
+            ->assertJsonPath('data.phone', '9999911111')
+            ->assertJsonPath('data.driver_id', null)
+            ->json('data');
+
+        $this->patchJson(route('api.admin.bookings.update', $booking['id']), [
+            'driver_id' => $driver->id,
+        ])->assertOk()
+            ->assertJsonPath('data.driver_id', $driver->id)
+            ->assertJsonPath('data.driver_name', 'Suresh Yadav')
+            ->assertJsonPath('data.driver_phone', '8888822222');
+
+        $this->patchJson(route('api.admin.bookings.update', $booking['id']), [
+            'driver_id' => null,
+        ])->assertOk()
+            ->assertJsonPath('data.driver_id', null)
+            ->assertJsonPath('data.driver_name', null)
+            ->assertJsonPath('data.driver_phone', null);
+    }
 }

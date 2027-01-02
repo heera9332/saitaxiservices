@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\TripType;
+use App\Enums\UserRole;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,8 +28,9 @@ class UpdateBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['sometimes', 'string', 'max:120'],
-            'phone' => ['sometimes', 'string', 'max:30'],
+            'customer_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->where('role', UserRole::Customer->value)],
+            'name' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:150'],
             'pickup_location' => ['sometimes', 'string', 'max:255'],
             'drop_location' => ['sometimes', 'string', 'max:255'],
@@ -38,6 +40,7 @@ class UpdateBookingRequest extends FormRequest
             'return_time' => ['sometimes', 'nullable', 'string', 'max:20'],
             'car_id' => ['sometimes', 'nullable', 'exists:cars,id'],
             'vehicle_type' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'driver_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->where('role', UserRole::Driver->value)],
             'driver_name' => ['sometimes', 'nullable', 'string', 'max:120'],
             'driver_phone' => ['sometimes', 'nullable', 'string', 'max:30'],
             'trip_type' => ['sometimes', Rule::enum(TripType::class)],

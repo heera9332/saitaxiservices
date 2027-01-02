@@ -13,7 +13,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { apiRequest } from '@/lib/api';
-import type { Car } from '@/types';
+import type { Car, User } from '@/types';
 
 const trips = [
     { value: 'one_way', label: 'One way' },
@@ -22,7 +22,7 @@ const trips = [
 ];
 const payments = [
     { value: 'cod', label: 'Pay to driver (COD)' },
-    { value: 'pay_now', label: 'Online payment preferred' },
+    { value: 'razorpay', label: 'Razorpay' },
 ];
 const assistanceOptions = [
     { value: 'No', label: 'No' },
@@ -36,13 +36,24 @@ type Props = {
     onSave: (booking: object) => void;
 };
 
+type BookingUserOption = Pick<User, 'id' | 'name' | 'email' | 'phone'>;
+
 type Review = {
-    details: Record<string, string>;
+    details: Record<string, string | number | null>;
+    customer: BookingUserOption;
+    driver?: BookingUserOption;
     car: Car;
     fare: number;
 };
 
+function formatUserLabel(user: BookingUserOption) {
+    const extra = [user.phone, user.email].filter(Boolean).join(' · ');
+    return extra ? `${user.name} (${extra})` : user.name;
+}
+
 export function CreateBookingDialog({ pending, error, onClose, onSave }: Props) {
+    const [customerId, setCustomerId] = useState('');
+    const [driverId, setDriverId] = useState('');
     const [trip, setTrip] = useState('one_way');
     const [carId, setCarId] = useState('');
     const [payment, setPayment] = useState('cod');
@@ -51,25 +62,41 @@ export function CreateBookingDialog({ pending, error, onClose, onSave }: Props) 
     const [returnAt, setReturnAt] = useState('');
     const invalidReturn = trip === 'round_trip' && !!returnAt && returnAt <= pickup;
     const [review, setReview] = useState<Review | null>(null);
+
     const fleet = useQuery({
         queryKey: ['admin', 'cars', 'booking-options'],
         queryFn: ({ signal }) => apiRequest<{ cars: Car[] }>('/public/config', { signal }),
     });
+    const people = useQuery({
+        queryKey: ['admin', 'bookings', 'options'],
+        queryFn: ({ signal }) =>
+            apiRequest<{ customers: BookingUserOption[]; drivers: BookingUserOption[] }>('/admin/bookings/options', {
+                signal,
+            }),
+    });
+
     const cars = fleet.data?.cars ?? [];
+    const customers = people.data?.customers ?? [];
+    const drivers = people.data?.drivers ?? [];
     const car = cars.find((item) => String(item.id) === carId);
+    const customer = customers.find((item) => String(item.id) === customerId);
+    const driver = drivers.find((item) => String(item.id) === driverId);
+
     function reviewBooking(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!car || invalidReturn) return;
+        if (!car || !customer || invalidReturn) return;
         const form = event.currentTarget;
         const fields = Object.fromEntries(new FormData(form)) as Record<string, string>;
         const [ride_date, ride_time] = pickup.split('T');
         const [return_date, return_time] = trip === 'round_trip' ? returnAt.split('T') : [];
-        const details = {
+        const details: Record<string, string | number | null> = {
             ...fields,
+            customer_id: Number(customerId),
+            driver_id: driver ? driver.id : null,
             ride_date,
             ride_time,
             trip_type: trip,
-            car_id: carId,
+            car_id: Number(carId),
             payment_method: payment,
             disability_status: assistance,
             ...(return_date ? { return_date, return_time } : {}),
@@ -82,8 +109,9 @@ export function CreateBookingDialog({ pending, error, onClose, onSave }: Props) 
                   ? 2 * distance * car.round_trip_rate
                   : distance * car.one_way_rate;
         const fare = Math.max(car.base_fare && car.base_fare > 0 ? car.base_fare : 300, Math.round(charge));
-        setReview({ details, car, fare });
+        setReview({ details, customer, driver, car, fare });
     }
+
     return (
         <Dialog
             open
@@ -97,22 +125,37 @@ export function CreateBookingDialog({ pending, error, onClose, onSave }: Props) 
                     <DialogDescription>
                         {review
                             ? 'The ride will be confirmed immediately. Payment will remain pending.'
-                            : 'Enter the customer and trip details. All times are in IST.'}
+                            : 'Select a customer, optional driver, and trip details. All times are in IST.'}
                     </DialogDescription>
                 </DialogHeader>
                 <form hidden={!!review} onSubmit={reviewBooking}>
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <label>
-                            Customer name
-                            <Input name="name" required maxLength={120} />
+                        <label htmlFor="manual-customer" className="min-w-0 sm:col-span-2">
+                            Customer
+                            <BookingSelect
+                                id="manual-customer"
+                                options={customers.map((item) => ({
+                                    value: String(item.id),
+                                    label: formatUserLabel(item),
+                                }))}
+                                value={customerId}
+                                onChange={setCustomerId}
+                            />
                         </label>
-                        <label>
-                            Phone
-                            <Input name="phone" type="tel" required maxLength={30} />
-                        </label>
-                        <label>
-                            Email (optional)
-                            <Input name="email" type="email" maxLength={150} />
+                        <label htmlFor="manual-driver" className="min-w-0">
+                            Assign driver (optional)
+                            <BookingSelect
+                                id="manual-driver"
+                                options={[
+                                    { value: '', label: 'Unassigned' },
+                                    ...drivers.map((item) => ({
+                                        value: String(item.id),
+                                        label: formatUserLabel(item),
+                                    })),
+                                ]}
+                                value={driverId}
+                                onChange={setDriverId}
+                            />
                         </label>
                         <label htmlFor="manual-trip">
                             Trip type
@@ -218,8 +261,15 @@ export function CreateBookingDialog({ pending, error, onClose, onSave }: Props) 
                             <Textarea name="note" maxLength={1000} />
                         </label>
                     </div>
+                    {!customers.length && (
+                        <p className="mt-3 text-sm text-muted-foreground" role="status">
+                            {people.isPending
+                                ? 'Loading customers & drivers…'
+                                : (people.error?.message ?? 'Create a user with role "customer" under Users first.')}
+                        </p>
+                    )}
                     {!cars.length && (
-                        <p className="mt-3 text-sm" role="status">
+                        <p className="mt-2 text-sm text-muted-foreground" role="status">
                             {fleet.isPending
                                 ? 'Loading cars…'
                                 : (fleet.error?.message ?? 'Activate a car before creating a booking.')}
@@ -229,19 +279,15 @@ export function CreateBookingDialog({ pending, error, onClose, onSave }: Props) 
                         <Button type="button" variant="outline" onClick={onClose}>
                             Cancel
                         </Button>
-                        <Button disabled={!car || invalidReturn}>Review booking</Button>
+                        <Button disabled={!car || !customer || invalidReturn}>Review booking</Button>
                     </DialogFooter>
                 </form>
                 {review && (
                     <>
                         <dl className="grid gap-3 rounded-lg bg-muted p-4 text-sm wrap-anywhere">
                             {[
-                                [
-                                    'Customer',
-                                    [review.details.name, review.details.phone, review.details.email]
-                                        .filter(Boolean)
-                                        .join(' · '),
-                                ],
+                                ['Customer', formatUserLabel(review.customer)],
+                                ['Driver', review.driver ? formatUserLabel(review.driver) : 'Unassigned'],
                                 ['Route', review.details.pickup_location + ' → ' + review.details.drop_location],
                                 ['Pickup', pickup.replace('T', ' ') + ' IST'],
                                 ['Return', trip === 'round_trip' ? returnAt.replace('T', ' ') + ' IST' : ''],
@@ -256,8 +302,8 @@ export function CreateBookingDialog({ pending, error, onClose, onSave }: Props) 
                                 ],
                                 ['Car', review.car.car_name],
                                 ['Payment', payments.find((item) => item.value === payment)?.label],
-                                ['Mobility assistance', review.details.disability_note || assistance],
-                                ['Notes', review.details.note],
+                                ['Mobility assistance', String(review.details.disability_note || assistance)],
+                                ['Notes', String(review.details.note || '')],
                             ].map(
                                 ([label, value]) =>
                                     value && (

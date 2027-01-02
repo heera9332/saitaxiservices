@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\PaymentMethod;
 use App\Enums\TripType;
+use App\Enums\UserRole;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,8 +27,10 @@ class StoreBookingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:120'],
-            'phone' => ['required', 'string', 'max:30'],
+            'customer_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', UserRole::Customer->value)],
+            'driver_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', UserRole::Driver->value)],
+            'name' => ['required_without:customer_id', 'nullable', 'string', 'max:120'],
+            'phone' => ['required_without:customer_id', 'nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:150'],
             'pickup_location' => ['required', 'string', 'max:255'],
             'drop_location' => ['required', 'string', 'max:255'],

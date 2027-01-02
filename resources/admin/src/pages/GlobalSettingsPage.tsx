@@ -30,7 +30,7 @@ export default function GlobalSettingsPage() {
 
     return (
         <AdminPage
-            title="Global Settings"
+            title="Global"
             loading={settings.isFetching}
             pending={save.isPending}
             error={settings.error?.message || save.error?.message}

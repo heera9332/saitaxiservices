@@ -61,13 +61,16 @@ export interface TourEnquiry {
 export interface Booking {
     id: number;
     booking_no: string;
-    name: string;
-    phone: string;
+    customer_id: number | null;
+    name: string | null;
+    phone: string | null;
+    email?: string | null;
     pickup_location: string;
     drop_location: string;
     ride_date: string | null;
     ride_time: string | null;
     vehicle_type: string | null;
+    driver_id: number | null;
     driver_name: string | null;
     driver_phone: string | null;
     fare: number;
