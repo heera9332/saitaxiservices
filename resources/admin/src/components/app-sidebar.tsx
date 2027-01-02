@@ -11,6 +11,8 @@ import {
     Images,
     Newspaper,
     FileText,
+    FolderTree,
+    Settings,
     LogOut,
     PanelLeft,
     ChevronRight,
@@ -34,6 +36,8 @@ export const sections = [
     { page: 'Users', path: '/users', Icon: UserRoundCog },
     { page: 'Posts', path: '/posts', Icon: Newspaper },
     { page: 'Pages', path: '/pages', Icon: FileText },
+    { page: 'Global Settings', path: '/settings/global', Icon: Settings },
+    { page: 'Categories', path: '/categories', Icon: FolderTree },
 ] as const;
 type Props = { appName: string; user: User; logout: () => void };
 
@@ -155,9 +159,11 @@ function Navigation({
                 )}
                 {!compact && <p className="mt-4 px-2 py-2 text-xs font-medium opacity-70">Content</p>}
                 {link(sections[7])}
+                {link(sections[10])}
                 {link(sections[8])}
                 {link(sections[4])}
                 {!compact && <p className="mt-4 px-2 py-2 text-xs font-medium opacity-70">Settings</p>}
+                {link(sections[9])}
                 {user.role === 'admin' && link(sections[6])}
                 {link(sections[5])}
             </nav>

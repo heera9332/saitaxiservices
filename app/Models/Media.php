@@ -32,7 +32,7 @@ class Media extends Model
         $urls = [$this->url(), url($this->url())];
 
         return Car::query()->whereIn('car_image', $urls)->exists()
-            || Post::query()->whereIn('featured_image', $urls)->exists()
+            || Post::query()->whereIn('featured_image', $urls)->orWhere('content', 'like', '%'.$this->url().'%')->exists()
             || TourPackage::query()->whereIn('featured_image', $urls)->orWhereIn('banner_image', $urls)->exists()
             || User::query()->whereIn('profile_image', $urls)->exists();
     }

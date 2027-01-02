@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
 @source '../views/website';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/tailwind.blade.php';
 @source '../js/website.js';
 @source '../admin/src/components/booking-select.tsx';
 @source '../admin/src/components/ui/select.tsx';

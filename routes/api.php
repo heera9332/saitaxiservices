@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\BookingController;
 use App\Http\Controllers\Api\Admin\CarController;
 use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\GlobalSettingsController;
 use App\Http\Controllers\Api\Admin\MediaController;
 use App\Http\Controllers\Api\Admin\PostController;
 use App\Http\Controllers\Api\Admin\ThemeSettingsController;
@@ -40,6 +41,9 @@ Route::prefix('admin')->name('api.admin.')->group(function (): void {
         Route::apiResource('tour-management', TourManagementController::class);
         Route::apiResource('categories', CategoryController::class);
         Route::apiResource('posts', PostController::class);
+
+        Route::get('/settings/global', [GlobalSettingsController::class, 'show'])->name('global.show');
+        Route::put('/settings/global', [GlobalSettingsController::class, 'update'])->name('global.update');
 
         Route::get('/settings/theme', [ThemeSettingsController::class, 'show'])->name('theme.show');
         Route::put('/settings/theme/{scope}', [ThemeSettingsController::class, 'update'])->name('theme.update');

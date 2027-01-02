@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import { PostEditor } from '@/components/post-editor';
 import { MediaLibrary } from '@/components/media-library';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,12 +13,12 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import type { Post, PostCategory } from '@/types';
+import type { Post, CategoryRow } from '@/types';
 
 type PostDialogProps = {
     type: Post['post_type'];
     post?: Post;
-    categories: PostCategory[];
+    categories: CategoryRow[];
     pending: boolean;
     error?: string;
     onClose: () => void;
@@ -30,21 +31,9 @@ function localDateTime(value?: string | null) {
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 }
 
-export function PostDialog({ type, post, categories, pending, error, onClose, onSave }: PostDialogProps) {
+export default function PostDialog({ type, post, categories, pending, error, onClose, onSave }: PostDialogProps) {
     const [image, setImage] = useState(post?.featured_image ?? '');
     const [choosing, setChoosing] = useState(false);
-    const content = useRef<HTMLTextAreaElement>(null);
-
-    function formatSelection(prefix: string, suffix = '') {
-        const editor = content.current;
-        if (!editor) return;
-        const start = editor.selectionStart;
-        const selected = editor.value.slice(start, editor.selectionEnd) || 'Text';
-        editor.setRangeText(prefix + selected + suffix);
-        editor.focus();
-        editor.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
-    }
-
     return (
         <Dialog
             open
@@ -60,7 +49,7 @@ export function PostDialog({ type, post, categories, pending, error, onClose, on
                     <DialogDescription>
                         {type === 'page'
                             ? 'Published pages appear in the website footer.'
-                            : 'Recent posts appear in the homepage guides.'}
+                            : 'Published posts appear on the selected blog page.'}
                     </DialogDescription>
                 </DialogHeader>
                 <form
@@ -97,59 +86,7 @@ export function PostDialog({ type, post, categories, pending, error, onClose, on
                                 Excerpt
                                 <Textarea name="excerpt" rows={2} maxLength={1000} defaultValue={post?.excerpt ?? ''} />
                             </label>
-                            <div className="grid gap-2">
-                                <label htmlFor="post-content">Content (Markdown)</label>
-                                <div className="flex flex-wrap gap-1">
-                                    <Button
-                                        type="button"
-                                        size="xs"
-                                        variant="outline"
-                                        onClick={() => formatSelection('## ')}
-                                    >
-                                        Heading
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        size="xs"
-                                        variant="outline"
-                                        onClick={() => formatSelection('**', '**')}
-                                    >
-                                        Bold
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        size="xs"
-                                        variant="outline"
-                                        onClick={() => formatSelection('*', '*')}
-                                    >
-                                        Italic
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        size="xs"
-                                        variant="outline"
-                                        onClick={() => formatSelection('- ')}
-                                    >
-                                        List
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        size="xs"
-                                        variant="outline"
-                                        onClick={() => formatSelection('[', '](https://)')}
-                                    >
-                                        Link
-                                    </Button>
-                                </div>
-                                <Textarea
-                                    className="min-h-60"
-                                    ref={content}
-                                    id="post-content"
-                                    name="content"
-                                    rows={10}
-                                    defaultValue={post?.content ?? ''}
-                                />
-                            </div>
+                            <PostEditor content={post?.content ?? ''} pending={pending} />
                         </div>
                         <div className="grid min-w-0 content-start gap-4">
                             <label>
@@ -189,9 +126,9 @@ export function PostDialog({ type, post, categories, pending, error, onClose, on
                                     )}
                                     {categories
                                         .filter(({ status, id }) => status === 'active' || id === post?.category?.id)
-                                        .map(({ id, name }) => (
+                                        .map(({ id, path }) => (
                                             <option key={id} value={id}>
-                                                {name}
+                                                {path}
                                             </option>
                                         ))}
                                 </select>

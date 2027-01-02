@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { AdminPage } from '@/components/admin-page';
 import { DataTable, type Listing } from '@/components/data-table';
-import { PostDialog } from '@/components/post-dialog';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { useAdminMutation, useResource } from '@/hooks/use-admin-api';
 import { useListing } from '@/hooks/use-listing';
-import type { Post, PostCategory } from '@/types';
+import { useCategories } from '@/hooks/use-categories';
+import type { Post } from '@/types';
+
+const PostDialog = lazy(() => import('@/components/post-dialog'));
 
 function publicationStatus(post: Post) {
     if (post.status === 'published' && post.published_at && Date.parse(post.published_at) > Date.now()) {
@@ -22,7 +24,7 @@ export default function PostsPage({ type }: { type: Post['post_type'] }) {
     const { params, tableProps, pagination, resetPage } = useListing();
     const filters = new URLSearchParams({ post_type: type, status, category_id: category });
     const posts = useResource<Listing<Post>>('posts', params + '&' + filters);
-    const categories = useResource<{ data: PostCategory[] }>('categories');
+    const categories = useCategories();
     const { mutation, write } = useAdminMutation();
 
     function openEditor(post: Post | 'new') {
@@ -74,9 +76,9 @@ export default function PostsPage({ type }: { type: Post['post_type'] }) {
                     }}
                 >
                     <option value="">All categories</option>
-                    {categories.data?.data.map(({ id, name }) => (
+                    {categories.rows.map(({ id, path }) => (
                         <option key={id} value={id}>
-                            {name}
+                            {path}
                         </option>
                     ))}
                 </select>
@@ -142,20 +144,22 @@ export default function PostsPage({ type }: { type: Post['post_type'] }) {
                 ]}
             />
             {editing && (
-                <PostDialog
-                    type={type}
-                    post={editing === 'new' ? undefined : editing}
-                    categories={categories.data?.data ?? []}
-                    pending={mutation.isPending}
-                    error={mutation.error?.message}
-                    onClose={() => {
-                        setEditing(null);
-                        mutation.reset();
-                    }}
-                    onSave={(data) =>
-                        editing === 'new' ? write('posts', data, 'POST') : write('posts/' + editing.id, data)
-                    }
-                />
+                <Suspense fallback={<p role="status">Loading editor…</p>}>
+                    <PostDialog
+                        type={type}
+                        post={editing === 'new' ? undefined : editing}
+                        categories={categories.rows}
+                        pending={mutation.isPending}
+                        error={mutation.error?.message}
+                        onClose={() => {
+                            setEditing(null);
+                            mutation.reset();
+                        }}
+                        onSave={(data) =>
+                            editing === 'new' ? write('posts', data, 'POST') : write('posts/' + editing.id, data)
+                        }
+                    />
+                </Suspense>
             )}
         </AdminPage>
     );

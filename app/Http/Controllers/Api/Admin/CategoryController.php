@@ -9,7 +9,8 @@ use App\Models\Category;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CategoryController extends Controller
 {
@@ -28,12 +29,8 @@ class CategoryController extends Controller
      */
     public function store(StoreCategoryRequest $request): JsonResponse
     {
-        $validated = $request->validated();
-        if (empty($validated['slug'])) {
-            $validated['slug'] = Str::slug($validated['name']);
-        }
-
-        $category = Category::query()->create($validated);
+        $category = Category::query()->create($request->validated());
+        $category->refresh()->loadCount('posts');
 
         return (new CategoryResource($category))
             ->response()
@@ -55,10 +52,40 @@ class CategoryController extends Controller
      */
     public function update(StoreCategoryRequest $request, Category $category): CategoryResource
     {
-        $category->update($request->validated());
-        $category->loadCount('posts');
+        $changes = $request->validated();
+
+        DB::transaction(function () use ($category, $changes): void {
+            if (isset($changes['parent_id']) && (int) $changes['parent_id'] !== $category->parent_id) {
+                $this->validateParent($category, (int) $changes['parent_id']);
+            }
+
+            $category->update($changes);
+        }, 3);
+
+        $category->refresh()->loadCount('posts');
 
         return new CategoryResource($category);
+    }
+
+    private function validateParent(Category $category, int $parentId): void
+    {
+        $visited = [$category->id => true];
+
+        while ($parentId !== null) {
+            if (isset($visited[$parentId])) {
+                throw ValidationException::withMessages([
+                    'parent_id' => 'A category cannot be placed under itself or one of its descendants.',
+                ]);
+            }
+
+            $visited[$parentId] = true;
+            $parent = Category::query()->lockForUpdate()->find($parentId, ['id', 'parent_id']);
+            if (! $parent) {
+                throw ValidationException::withMessages(['parent_id' => 'The selected parent no longer exists.']);
+            }
+
+            $parentId = $parent->parent_id;
+        }
     }
 
     /**

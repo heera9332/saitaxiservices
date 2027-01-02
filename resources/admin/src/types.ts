@@ -86,7 +86,21 @@ export interface DashboardStats {
     confirmed_revenue: number;
 }
 
-export type PostCategory = { id: number; name: string; status: string };
+export type PostCategory = {
+    id: number;
+    parent_id: number | null;
+    name: string;
+    slug: string;
+    description: string | null;
+    status: 'active' | 'inactive';
+    posts_count: number;
+};
+
+export type CategoryRow = PostCategory & {
+    path: string;
+    ancestors: number[];
+    hasChildren: boolean;
+};
 
 export type Post = {
     id: number;

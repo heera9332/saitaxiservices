@@ -94,6 +94,16 @@ class MediaLibraryTest extends TestCase
         $this->assertDatabaseCount('media', 0);
     }
 
+    public function test_deleting_an_image_embedded_in_page_content_returns_409(): void
+    {
+        $media = Media::factory()->create();
+        Post::factory()->create(['post_type' => 'page', 'content' => '![Taxi]('.$media->url().')']);
+
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))
+            ->deleteJson(route('api.admin.media.destroy', $media))->assertConflict();
+        $this->assertModelExists($media);
+    }
+
     public function test_deleting_referenced_files_returns_409(): void
     {
         Storage::fake('public');

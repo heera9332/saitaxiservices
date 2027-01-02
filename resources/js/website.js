@@ -445,9 +445,11 @@ function setupTrackForm() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    setupThemeToggle();
+    if (!document.getElementById('booking-form')) return;
+
     setupSchedule();
     setTripType('round_trip');
-    setupThemeToggle();
     setupFormControls();
     import('./booking-selects.tsx').then(({ setupBookingSelects }) => setupBookingSelects());
     setupBookingForm();

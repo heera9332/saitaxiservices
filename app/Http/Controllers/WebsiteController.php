@@ -5,51 +5,94 @@ namespace App\Http\Controllers;
 use App\Models\Car;
 use App\Models\Post;
 use App\Models\TourPackage;
+use App\Support\GlobalSettings;
 use App\Support\ThemeSettings;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Builder;
-use Throwable;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class WebsiteController extends Controller
 {
-    /**
-     * Render the public HTML/JS/Tailwind taxi website.
-     */
-    public function index(): View
+    public function index(Request $request): View
     {
+        try {
+            $settings = GlobalSettings::get();
+        } catch (QueryException) {
+            $settings = ['pages' => collect(), 'home_page_id' => null, 'blog_page_id' => null];
+        }
+
+        if ($settings['home_page_id'] && ! $request->boolean('booking')) {
+            $home = Post::query()->published()->where('post_type', 'page')->findOrFail($settings['home_page_id']);
+
+            return $this->renderContent($home, $settings);
+        }
+
         try {
             $cars = Car::query()->active()->orderBy('sort_order')->get();
             $tourPackages = TourPackage::query()->with(['itineraries', 'inclusions'])->latest()->limit(6)->get();
-            $pages = Post::query()->where('post_type', 'page')->published()->orderBy('title')->get(['slug', 'title']);
             $posts = Post::query()->where('post_type', 'post')->with('category')->published()->latest('published_at')->limit(6)->get();
-        } catch (Throwable) {
+        } catch (QueryException) {
             $cars = collect();
             $tourPackages = collect();
-            $pages = collect();
             $posts = collect();
         }
 
         return view('website.home', [
+            ...$this->layout($settings),
             'cars' => $cars,
             'tourPackages' => $tourPackages,
-            'pages' => $pages,
             'posts' => $posts,
-            'websiteThemeCss' => ThemeSettings::toCss('website'),
-            'websiteTheme' => ThemeSettings::get('website'),
         ]);
     }
 
-    public function post(string $slug): View
+    public function post(Request $request, string $slug): View|RedirectResponse
     {
         $post = Post::query()->published()->where('slug', $slug)
-            ->when(request()->routeIs('posts.show'), fn (Builder $query): Builder => $query->where('post_type', 'post'))
+            ->whereIn('post_type', $request->routeIs('posts.show') ? ['post'] : ['post', 'page'])
             ->firstOrFail();
+        $settings = GlobalSettings::get();
+
+        if ($post->id === $settings['home_page_id']) {
+            return redirect()->route('home');
+        }
+
+        return $this->renderContent($post, $settings);
+    }
+
+    /** @param array{pages: Collection, home_page_id: ?int, blog_page_id: ?int} $settings */
+    private function renderContent(Post $post, array $settings): View
+    {
+        $blogPosts = $post->id === $settings['blog_page_id']
+            ? Post::query()->published()->where('post_type', 'post')->latest('published_at')->latest('id')
+                ->paginate(10, ['id', 'title', 'slug', 'excerpt', 'featured_image', 'published_at'])
+            : null;
 
         return view('website.post', [
+            ...$this->layout($settings),
             'post' => $post,
+            'blogPosts' => $blogPosts,
+        ]);
+    }
+
+    /**
+     * @param  array{pages: Collection, home_page_id: ?int, blog_page_id: ?int}  $settings
+     * @return array<string, mixed>
+     */
+    private function layout(array $settings): array
+    {
+        $blog = $settings['pages']->firstWhere('id', $settings['blog_page_id']);
+        $bookingUrl = route('home', $settings['home_page_id'] ? ['booking' => 1] : []);
+
+        return [
+            'pages' => $settings['pages'],
+            'homePageId' => $settings['home_page_id'],
+            'bookingUrl' => $bookingUrl,
+            'blogUrl' => $blog ? route('content.show', $blog->slug) : $bookingUrl.'#guides',
             'websiteThemeCss' => ThemeSettings::toCss('website'),
             'websiteTheme' => ThemeSettings::get('website'),
-        ]);
+        ];
     }
 
     /**

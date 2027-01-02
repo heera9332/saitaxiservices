@@ -1,0 +1,86 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\UserRole;
+use App\Models\Post;
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Tests\TestCase;
+
+class GlobalSettingsTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    public function test_selected_home_and_blog_use_the_shared_website_layout(): void
+    {
+        $this->withoutVite();
+        $home = Post::factory()->create(['post_type' => 'page', 'content' => '## Our taxi service']);
+        $blog = Post::factory()->create(['post_type' => 'page', 'slug' => 'news']);
+        $post = Post::factory()->create(['content' => '![Our cab](/storage/cab.jpg)']);
+        $selection = ['home_page_id' => $home->id, 'blog_page_id' => $blog->id];
+
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))
+            ->putJson(route('api.admin.global.update'), $selection)->assertOk()->assertJson($selection);
+        $this->getJson(route('api.admin.global.show'))->assertOk()->assertJson($selection)->assertJsonCount(2, 'pages');
+        $this->get('/')->assertOk()->assertSee('<h2>Our taxi service</h2>', false)
+            ->assertSee('href="'.route('home', ['booking' => 1]).'#book"', false)
+            ->assertDontSee('id="booking-form"', false);
+        $this->get('/'.$home->slug)->assertRedirect(route('home'));
+        $this->get('/?booking=1')->assertOk()->assertSee('id="booking-form"', false);
+        $this->get('/news')->assertOk()->assertSee($post->title)->assertSee(route('content.show', $post->slug));
+        $this->get('/'.$post->slug)->assertOk()->assertSee('id="theme-toggle"', false)
+            ->assertSee('Fleet & Rates')->assertSee('Admin Login')->assertSee($blog->title)
+            ->assertSee('src="/storage/cab.jpg"', false);
+
+        $home->delete();
+        $this->get('/')->assertOk()->assertSee('id="booking-form"', false);
+        $this->getJson(route('api.admin.global.show'))->assertJsonPath('home_page_id', null);
+        $this->putJson(route('api.admin.global.update'), ['home_page_id' => null, 'blog_page_id' => null])->assertOk();
+        $this->get('/news')->assertOk()->assertDontSee($post->title);
+    }
+
+    public function test_blog_paginates_only_published_posts_newest_first(): void
+    {
+        $this->withoutVite();
+        $this->freezeTime();
+        $blog = Post::factory()->create(['post_type' => 'page']);
+        Post::factory()->count(10)->create();
+        $latest = Post::factory()->create(['title' => 'Latest guide', 'published_at' => now()]);
+        $oldest = Post::factory()->create(['title' => 'First guide', 'published_at' => now()->subYear()]);
+        $draft = Post::factory()->create(['status' => 'draft']);
+        $future = Post::factory()->create(['published_at' => now()->addHour()]);
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))
+            ->putJson(route('api.admin.global.update'), ['home_page_id' => null, 'blog_page_id' => $blog->id])->assertOk();
+
+        $this->get('/'.$blog->slug)->assertOk()->assertSee($latest->title)->assertDontSee($oldest->title)
+            ->assertDontSee($draft->title)->assertDontSee($future->title)
+            ->assertViewHas('blogPosts', fn ($posts): bool => $posts->total() === 12 && $posts->first()->id === $latest->id);
+        $this->get('/'.$blog->slug.'?page=2')->assertOk()->assertSee($oldest->title);
+        $this->get('/no-such-page')->assertNotFound();
+    }
+
+    public function test_invalid_or_identical_page_choices_return_422(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]));
+        $page = Post::factory()->create(['post_type' => 'page']);
+        $draft = Post::factory()->create(['post_type' => 'page', 'status' => 'draft']);
+        $future = Post::factory()->create(['post_type' => 'page', 'published_at' => now()->addDay()]);
+        $post = Post::factory()->create();
+        $this->getJson(route('api.admin.global.show'))->assertOk()->assertJsonCount(1, 'pages')->assertJsonPath('pages.0.id', $page->id);
+        $this->putJson(route('api.admin.global.update'), ['home_page_id' => $page->id, 'blog_page_id' => (string) $page->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('blog_page_id');
+        $this->putJson(route('api.admin.global.update'), ['home_page_id' => $draft->id, 'blog_page_id' => $future->id])
+            ->assertUnprocessable()->assertJsonValidationErrors(['home_page_id', 'blog_page_id']);
+        $this->putJson(route('api.admin.global.update'), ['home_page_id' => $post->id, 'blog_page_id' => 99999])
+            ->assertUnprocessable()->assertJsonValidationErrors(['home_page_id', 'blog_page_id']);
+        $this->assertDatabaseMissing('settings', ['key' => 'global']);
+    }
+
+    public function test_guests_receive_401_and_customers_receive_403_for_global_settings(): void
+    {
+        $this->getJson(route('api.admin.global.show'))->assertUnauthorized();
+        $this->actingAs(User::factory()->create(['role' => UserRole::Customer]))
+            ->putJson(route('api.admin.global.update'), ['home_page_id' => null, 'blog_page_id' => null])->assertForbidden();
+    }
+}

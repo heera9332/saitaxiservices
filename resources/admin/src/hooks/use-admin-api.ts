@@ -28,6 +28,11 @@ export function useAdminMutation() {
                 return;
             }
             const affected = new Set([group, 'dashboard']);
+            if (group === 'posts') {
+                affected.add('settings/global');
+                affected.add('categories');
+            }
+            if (group === 'categories') affected.add('posts');
             if (group !== 'bookings') affected.add('bookings');
             await Promise.all([...affected].map((key) => client.invalidateQueries({ queryKey: ['admin', key] })));
         },
